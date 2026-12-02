@@ -16,7 +16,7 @@ Yearly trends and tour comparisons can follow the first release.
 
 | File | Responsibility |
 | --- | --- |
-| `api_client.py` | Request setlists from setlist.fm, handle pagination, and report request errors. |
+| `api_client.py` | Request and paginate setlists, keep the first record per setlist ID, and report request errors. |
 | `models.py` | Parse setlist JSON into `Concert` objects. |
 | `index.py` | Build the song-to-concert inverted index and provide a linear scan for comparison. |
 | `analyzer.py` | Count and rank songs, compare concerts, apply filters, and format song history results. |
@@ -50,6 +50,8 @@ PY
 ```
 
 Use another artist's MusicBrainz ID to change the artist. Omit `max_pages` to fetch all pages reported by the first response.
+
+The client raises `SetlistAPIError` with the page number and any HTTP error status. It retries connection failures, timeouts, rate limits, and selected server errors up to twice. If setlist.fm asks for a wait longer than 30 seconds, try again later. A failed fetch raises an error before returning any records.
 
 ## Tests
 

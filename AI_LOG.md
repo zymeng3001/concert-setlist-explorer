@@ -44,3 +44,9 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 - **Request.** Extend the client to fetch multiple pages of artist setlists.
 - **Kept and changed.** Reused the existing single-page request, added pagination and an optional page limit, and documented the WSL fetch command. Added offline checks for request order, page limits, and a later-page failure.
 - **Why.** The client can gather a larger sample while callers can limit API requests during development. In WSL, the local suite passed and a live two-page request returned 40 records.
+
+## 2026-12-02 — API error handling with Codex
+
+- **Request.** Handle common setlist.fm request and response failures.
+- **Kept and changed.** Preserved first-record deduplication and added page-specific errors, response validation, and bounded retries for temporary failures. Added mock tests and documented the behavior.
+- **Why.** A failed page needs a useful error so the caller can avoid analyzing partial data. All 29 API-client tests passed in WSL. The full local run had five failures tied to the in-progress analyzer and index interfaces.
