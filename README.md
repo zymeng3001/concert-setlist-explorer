@@ -2,19 +2,29 @@
 
 SI 507 Fall 2026 capstone. Concert setlists are typically viewed one show at a time. This project will bring together an artist's recorded setlists so users can explore patterns across shows.
 
-## Planned interactions
+## First release
 
 | Question | Planned result |
 | --- | --- |
-| Which songs does an artist perform most frequently? | Rank songs by the number of recorded concerts that include them. |
-| How similar are two concerts? | Report their song overlap and show shared and unique titles. |
-| Which concerts included a particular song? | Look up a song and list the matching concerts. |
-| How does recorded song frequency change over time? | Show year-by-year counts and the share of usable concerts in each year. |
-| Does the artist perform different songs during different tours? | Compare song counts and appearance rates across named tours. |
+| Song Frequency | Count appearances across recorded concerts and sort songs from most to least frequent. |
+| Concert Comparison | Use Jaccard similarity to compare two concerts and show their shared and unique song titles. |
+| Song History | Use the inverted index to find where and when a song was performed. |
+
+Yearly trends and tour comparisons can follow the first release.
+
+## Planned modules
+
+| File | Responsibility |
+| --- | --- |
+| `api_client.py` | Request setlists from setlist.fm, handle pagination, and report request errors. |
+| `models.py` | Parse setlist JSON into `Concert` objects. |
+| `index.py` | Build the song-to-concert inverted index and provide a linear scan for comparison. |
+| `analyzer.py` | Count and rank songs, compare concerts, apply filters, and format song history results. |
+| `app.py` | Provide the Streamlit interface and manage session state. |
 
 ## Repository status
 
-This is the setup stage. [SPEC.md](SPEC.md) describes the proposed contract and data structure. [AI_LOG.md](AI_LOG.md) records AI-assisted work. The interface format and initial artist are open.
+This is the design stage. [SPEC.md](SPEC.md) describes the proposed contract and data structure. [AI_LOG.md](AI_LOG.md) records AI-assisted work. The initial artist is open.
 
 ## Local setup
 

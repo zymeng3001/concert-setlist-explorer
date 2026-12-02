@@ -14,3 +14,9 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 - **Request.** Save project rules for keeping the AI log, README, and specification current, committing and pushing when appropriate, and asking when instructions are unclear. Use WSL for terminal instructions.
 - **Kept and changed.** Added the rules to `AGENTS.md` and updated the README's setup commands for Bash in WSL. The existing project contract still applies.
 - **Why.** The workflow keeps submitted documentation aligned with the project, and the setup commands match the environment used for development.
+
+## 2026-12-01 — First-release design with Codex
+
+- **Request.** Build the capstone together in stages, starting with Song Frequency, Concert Comparison, and Song History, and use the proposed five Python modules and Streamlit interface.
+- **Kept and changed.** Recorded the module responsibilities and the three-feature scope in the README and draft spec. Kept Jaccard similarity and the inverted index with a linear scan baseline. Added proposed counting, tie-breaking, location, and search behavior. Moved year and tour comparisons to possible follow-up work.
+- **Why.** The draft defines the initial scope and the outputs to verify as each module is built.
