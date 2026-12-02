@@ -38,7 +38,7 @@ python3 -m venv .venv
 
 ## Tests
 
-Run the default suite with `.venv/bin/python -m pytest`. The live test skips by default.
+Run the suite with `.venv/bin/python -m pytest -ra`. The model tests use local JSON fixtures. The index, analyzer, and Streamlit tests define the expected behavior and skip while their modules are empty scaffolds. The Streamlit test seeds session state with fixture concerts so it can exercise all three views offline. The live connection test skips by default.
 
 To check the [setlist.fm artist setlists endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_artist__mbid__setlists.html), put your key in your local `.env` as `SETLIST_API_KEY` and run this from the repository root in WSL.
 

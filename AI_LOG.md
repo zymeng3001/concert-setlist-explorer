@@ -32,3 +32,9 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 - **Request.** Add a setlist.fm connection test. The user then verified API access and shared the API's data types.
 - **Kept and changed.** Added and ran an opt-in pytest smoke test in WSL, documented how to run it, and recorded the pagination fields, song nesting, and setlist revision IDs in the spec.
 - **Why.** This verifies access and gives the client and parser an observed JSON structure to work from. The default pytest run stays offline.
+
+## 2026-12-01 — Offline test suite with Codex
+
+- **Request.** Write tests for the concert model, inverted index, analyzer, and Streamlit app.
+- **Kept and changed.** Added local model fixtures, index and analyzer contract tests, and a Streamlit check that exercises all three views with fixture concerts. Documented the proposed interfaces and added Streamlit to the dependencies.
+- **Why.** The fixtures target duplicate counts, incorrect lookup results, similarity errors, and date ordering without an API call. WSL verification passed three model tests and skipped the nine tests for empty modules and the opt-in live API test.

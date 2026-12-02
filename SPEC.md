@@ -17,12 +17,13 @@ Yearly trends and tour comparisons are possible later features.
 - **Source.** [setlist.fm artist setlists endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_artist__mbid__setlists.html). Authenticated access is verified. A live response contains concert records in `setlist[]` and pagination fields `page`, `itemsPerPage`, and `total`. A usable record count and the project's initial artist selection are pending.
 - **Concert identity.** Use `id` as the concert key. The same `id` can appear with different `versionId` values when a setlist is edited. Retain the source `url` for attribution. See the [setlist data type](https://api.setlist.fm/docs/1.0/json_Setlist.html).
 - **Planned fields.** Read `eventDate` as `dd-MM-yyyy`, artist identity from `artist.mbid` and `artist.name`, and venue, city, country, and tour details as available. In the verified live JSON, song titles appear at `sets.set[].song[].name` within each concert record. Read all sets, including encores.
-- **Planned cleaning.** Keep one concert record per setlist ID, parse event dates, and use trimmed, case-folded song titles as lookup keys while retaining a display title. Require a valid date and at least one usable title for inclusion in the analytical dataset. Keep concerts with missing venue, city, or tour details and display available location information.
+- **Concert parsing.** Trim song titles, discard blank titles, and preserve order and repeated occurrences. The model keeps the source date string and separately records songs in encore sections. Missing set data yields an empty song list.
+- **Planned analytical cleaning.** Keep one concert record per setlist ID, parse event dates, and use trimmed, case-folded song titles as lookup keys while retaining a display title. Require a valid date and at least one usable title for inclusion in the analytical dataset. Keep concerts with missing venue, city, or tour details and display available location information.
 - **Completeness.** Setlists can be incomplete, missing, or revised. Results describe the available records. A usable record can still omit songs. Spelling variants, medleys, and covers may need a more precise rule after inspecting a sample.
 
 ## 3. Data structure and algorithm decision
 
-Store each concert's distinct normalized song titles as a set. Build an inverted index that maps each normalized title to the set of concert IDs where it appears, with a separate map from IDs to concert records. The proposed `Concert` class holds the source ID, parsed date, available venue and location, optional tour, and song data. Its core invariants are a nonempty source ID, a valid date, and at least one unique normalized title. The linear scan baseline stores songs in each concert and reads those lists on demand without the index.
+Derive a set of distinct normalized song titles for each usable concert. Build an inverted index that maps each normalized title to the set of concert IDs where it appears, with a separate map from IDs to concert records. A usable concert for analysis has a nonempty source ID, a parseable date, and at least one normalized title. The linear scan baseline reads the source song lists on demand without the index.
 
 Let `N` be the number of usable concerts, `P` the number of title entries before within-concert deduplication, `U` the number of distinct titles for the artist, `k` the number of concerts containing a queried title, and `a` and `b` the two selected concert lists' lengths. Bounds assume expected hash-table behavior and omit presentation sorting unless shown.
 
@@ -35,6 +36,12 @@ Let `N` be the number of usable concerts, `P` the number of title entries before
 | Compare two selected concerts | O(a + b) using stored sets | O(a + b) if temporary sets are built from the lists on each comparison |
 
 The index is intended to help repeated song lookups and rankings. It incurs storage and construction costs and may give little benefit for a one-off query on a small dataset. To evaluate it, compare the indexed and scan results on the same records, then measure lookup times separately from index construction at different dataset sizes.
+
+### Draft interfaces exercised by the tests
+
+- `SongIndex(concerts).search(title)` and `linear_search(concerts, title)` return matching concert records. Lookup order is unspecified.
+- `song_frequency(concerts)` returns ranked `(title, count)` rows. `compare_concerts(first, second)` returns `(score, shared, only_first, only_second)`. `song_history(index, title)` returns the matching concerts in history order.
+- The Streamlit test seeds the session state's `concerts` value and exercises the Song Frequency, Concert Comparison, and Song History tabs. It uses the widget keys `comparison_first`, `comparison_second`, and `song_query`. It expects concert selection values to be IDs, a percentage metric for comparison, a frequency table with `Song` and `Concerts` columns, and a history table with a `Venue` column.
 
 ## 4. Falsification line
 
