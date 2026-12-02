@@ -14,7 +14,7 @@ Yearly trends and tour comparisons are possible later features.
 
 ## 2. Data contract
 
-- **Source.** [setlist.fm artist setlists endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_artist__mbid__setlists.html). Authenticated access is verified. A live response contains concert records in `setlist[]` and pagination fields `page`, `itemsPerPage`, and `total`. A usable record count and the project's initial artist selection are pending.
+- **Source.** [setlist.fm artist setlists endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_artist__mbid__setlists.html). Authenticated access is verified. A live response contains concert records in `setlist[]` and pagination fields `page`, `itemsPerPage`, and `total`. The client uses the first response's `total` and `itemsPerPage` to fetch subsequent pages in order, supports an optional page limit, and raises request errors to the caller. A usable record count and the project's initial artist selection are pending.
 - **Concert identity.** Use `id` as the concert key. The same `id` can appear with different `versionId` values when a setlist is edited. Retain the source `url` for attribution. See the [setlist data type](https://api.setlist.fm/docs/1.0/json_Setlist.html).
 - **Planned fields.** Read `eventDate` as `dd-MM-yyyy`, artist identity from `artist.mbid` and `artist.name`, and venue, city, country, and tour details as available. In the verified live JSON, song titles appear at `sets.set[].song[].name` within each concert record. Read all sets, including encores.
 - **Concert parsing.** Trim song titles, discard blank titles, and preserve order and repeated occurrences. The model keeps the source date string and separately records songs in encore sections. Missing set data yields an empty song list.

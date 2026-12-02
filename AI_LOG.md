@@ -38,3 +38,9 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 - **Request.** Write tests for the concert model, inverted index, analyzer, and Streamlit app.
 - **Kept and changed.** Added local model fixtures, index and analyzer contract tests, and a Streamlit check that exercises all three views with fixture concerts. Documented the proposed interfaces and added Streamlit to the dependencies.
 - **Why.** The fixtures target duplicate counts, incorrect lookup results, similarity errors, and date ordering without an API call. WSL verification passed three model tests and skipped the nine tests for empty modules and the opt-in live API test.
+
+## 2026-12-02 — API pagination with Codex
+
+- **Request.** Extend the client to fetch multiple pages of artist setlists.
+- **Kept and changed.** Reused the existing single-page request, added pagination and an optional page limit, and documented the WSL fetch command. Added offline checks for request order, page limits, and a later-page failure.
+- **Why.** The client can gather a larger sample while callers can limit API requests during development. In WSL, the local suite passed and a live two-page request returned 40 records.

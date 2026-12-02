@@ -36,6 +36,21 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
+## Fetch data
+
+Add your setlist.fm API key to the local `.env` file as `SETLIST_API_KEY`. From WSL, fetch the first two pages for The Beatles and print the number of raw records.
+
+```bash
+.venv/bin/python - <<'PY'
+from api_client import fetch_artist_setlists
+
+records = fetch_artist_setlists("b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d", max_pages=2)
+print(f"Fetched {len(records)} setlists")
+PY
+```
+
+Use another artist's MusicBrainz ID to change the artist. Omit `max_pages` to fetch all pages reported by the first response.
+
 ## Tests
 
 Run the suite with `.venv/bin/python -m pytest -ra`. The model tests use local JSON fixtures. The index, analyzer, and Streamlit tests define the expected behavior and skip while their modules are empty scaffolds. The Streamlit test seeds session state with fixture concerts so it can exercise all three views offline. The live connection test skips by default.

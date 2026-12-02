@@ -3,3 +3,7 @@ pytest
 
 # Streamlit interface and AppTest integration checks.
 streamlit
+
+# setlist.fm client and local API key loading.
+requests
+python-dotenv
