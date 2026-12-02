@@ -14,8 +14,9 @@ Yearly trends and tour comparisons are possible later features.
 
 ## 2. Data contract
 
-- **Candidate source.** [setlist.fm API](https://api.setlist.fm/docs/1.0/index.html). An opt-in smoke test checks that an authenticated request to the artist setlists endpoint returns a JSON page with a setlist ID and date. A usable record count and the project's initial artist selection are pending.
-- **Planned fields.** Setlist ID, event date, artist ID and name, venue name and available city and country, optional tour name, and song titles from the recorded sets and encores.
+- **Source.** [setlist.fm artist setlists endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_artist__mbid__setlists.html). Authenticated access is verified. A live response contains concert records in `setlist[]` and pagination fields `page`, `itemsPerPage`, and `total`. A usable record count and the project's initial artist selection are pending.
+- **Concert identity.** Use `id` as the concert key. The same `id` can appear with different `versionId` values when a setlist is edited. Retain the source `url` for attribution. See the [setlist data type](https://api.setlist.fm/docs/1.0/json_Setlist.html).
+- **Planned fields.** Read `eventDate` as `dd-MM-yyyy`, artist identity from `artist.mbid` and `artist.name`, and venue, city, country, and tour details as available. In the verified live JSON, song titles appear at `sets.set[].song[].name` within each concert record. Read all sets, including encores.
 - **Planned cleaning.** Keep one concert record per setlist ID, parse event dates, and use trimmed, case-folded song titles as lookup keys while retaining a display title. Require a valid date and at least one usable title for inclusion in the analytical dataset. Keep concerts with missing venue, city, or tour details and display available location information.
 - **Completeness.** Setlists can be incomplete, missing, or revised. Results describe the available records. A usable record can still omit songs. Spelling variants, medleys, and covers may need a more precise rule after inspecting a sample.
 

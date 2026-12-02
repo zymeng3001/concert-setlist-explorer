@@ -27,9 +27,8 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 - **Kept and changed.** Created empty Python modules and added a Git placeholder in `tests/`. Updated the README to show the layout and its current status.
 - **Why.** The scaffold gives each implementation step a location and lets Git track the test folder before tests are added.
 
-## 2026-12-01 — API connection test with Codex
+## 2026-12-01 — API access and JSON structure with Codex
 
-- **Request.** Write a test that checks the setlist.fm API connection.
-- **Kept and changed.** Added a pytest smoke test that uses the existing `SETLIST_API_KEY` name and verifies a live JSON response from the artist setlists endpoint. Documented how to run it in WSL and added it to the spec's data-source notes.
-- **Why.** A single opt-in request checks the network connection, credentials, and response shape before pagination or parsing is built. The default pytest run can run offline.
-- **Verification.** In WSL, the default run skipped the live test and the opt-in run passed with the local API key.
+- **Request.** Add a setlist.fm connection test. The user then verified API access and shared the API's data types.
+- **Kept and changed.** Added and ran an opt-in pytest smoke test in WSL, documented how to run it, and recorded the pagination fields, song nesting, and setlist revision IDs in the spec.
+- **Why.** This verifies access and gives the client and parser an observed JSON structure to work from. The default pytest run stays offline.

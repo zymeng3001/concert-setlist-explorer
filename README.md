@@ -25,7 +25,7 @@ Yearly trends and tour comparisons can follow the first release.
 
 ## Repository status
 
-The repository includes an API connection smoke test. [SPEC.md](SPEC.md) describes the proposed contract and data structure. [AI_LOG.md](AI_LOG.md) records AI-assisted work. The initial artist is open.
+Authenticated access to setlist.fm is verified. [SPEC.md](SPEC.md) describes the observed JSON structure and proposed analysis. [AI_LOG.md](AI_LOG.md) records AI-assisted work. The initial artist is open.
 
 ## Local setup
 
