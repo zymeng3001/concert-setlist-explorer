@@ -20,3 +20,9 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 - **Request.** Build the capstone together in stages, starting with Song Frequency, Concert Comparison, and Song History, and use the proposed five Python modules and Streamlit interface.
 - **Kept and changed.** Recorded the module responsibilities and the three-feature scope in the README and draft spec. Kept Jaccard similarity and the inverted index with a linear scan baseline. Added proposed counting, tie-breaking, location, and search behavior. Moved year and tour comparisons to possible follow-up work.
 - **Why.** The draft defines the initial scope and the outputs to verify as each module is built.
+
+## 2026-12-01 — File scaffold with Codex
+
+- **Request.** Create the five planned Python files and a test folder without writing code.
+- **Kept and changed.** Created empty Python modules and added a Git placeholder in `tests/`. Updated the README to show the layout and its current status.
+- **Why.** The scaffold gives each implementation step a location and lets Git track the test folder before tests are added.

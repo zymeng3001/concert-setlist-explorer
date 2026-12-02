@@ -12,7 +12,7 @@ SI 507 Fall 2026 capstone. Concert setlists are typically viewed one show at a t
 
 Yearly trends and tour comparisons can follow the first release.
 
-## Planned modules
+## Repository layout
 
 | File | Responsibility |
 | --- | --- |
@@ -21,10 +21,11 @@ Yearly trends and tour comparisons can follow the first release.
 | `index.py` | Build the song-to-concert inverted index and provide a linear scan for comparison. |
 | `analyzer.py` | Count and rank songs, compare concerts, apply filters, and format song history results. |
 | `app.py` | Provide the Streamlit interface and manage session state. |
+| `tests/` | Hold the pytest suite as it is added. |
 
 ## Repository status
 
-This is the design stage. [SPEC.md](SPEC.md) describes the proposed contract and data structure. [AI_LOG.md](AI_LOG.md) records AI-assisted work. The initial artist is open.
+The Python modules are empty placeholders, and `tests/` is ready for the test suite. [SPEC.md](SPEC.md) describes the proposed contract and data structure. [AI_LOG.md](AI_LOG.md) records AI-assisted work. The initial artist is open.
 
 ## Local setup
 
