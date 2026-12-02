@@ -18,11 +18,11 @@ This is the setup stage. [SPEC.md](SPEC.md) describes the proposed contract and 
 
 ## Local setup
 
-Run these commands from the repository root in PowerShell with Python available.
+Run these commands from the repository root in WSL with Python 3 available.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
 ```
 
 The first planned build step is to load a small real setlist sample for one artist and report how many usable concert records it contains. The candidate source is the [setlist.fm API](https://api.setlist.fm/docs/1.0/index.html), which requires an API key. Data acquisition, test, and interface launch commands will be added here as those pieces are built.
