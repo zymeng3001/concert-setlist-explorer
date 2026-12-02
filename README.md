@@ -21,11 +21,11 @@ Yearly trends and tour comparisons can follow the first release.
 | `index.py` | Build the song-to-concert inverted index and provide a linear scan for comparison. |
 | `analyzer.py` | Count and rank songs, compare concerts, apply filters, and format song history results. |
 | `app.py` | Provide the Streamlit interface and manage session state. |
-| `tests/` | Hold the pytest suite as it is added. |
+| `tests/` | Hold pytest checks, including an opt-in live API connection test. |
 
 ## Repository status
 
-The Python modules are empty placeholders, and `tests/` is ready for the test suite. [SPEC.md](SPEC.md) describes the proposed contract and data structure. [AI_LOG.md](AI_LOG.md) records AI-assisted work. The initial artist is open.
+The repository includes an API connection smoke test. [SPEC.md](SPEC.md) describes the proposed contract and data structure. [AI_LOG.md](AI_LOG.md) records AI-assisted work. The initial artist is open.
 
 ## Local setup
 
@@ -36,4 +36,19 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-The first planned build step is to load a small real setlist sample for one artist and report how many usable concert records it contains. The candidate source is the [setlist.fm API](https://api.setlist.fm/docs/1.0/index.html), which requires an API key. Data acquisition, test, and interface launch commands will be added here as those pieces are built.
+## Tests
+
+Run the default suite with `.venv/bin/python -m pytest`. The live test skips by default.
+
+To check the [setlist.fm artist setlists endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_artist__mbid__setlists.html), put your key in your local `.env` as `SETLIST_API_KEY` and run this from the repository root in WSL.
+
+```bash
+(
+  set -a
+  source .env
+  set +a
+  RUN_LIVE_API_TESTS=1 .venv/bin/python -m pytest -q tests/test_api_connection.py
+)
+```
+
+The test makes one authenticated request for the first page of The Beatles' setlists and checks that the response includes a setlist ID and date.

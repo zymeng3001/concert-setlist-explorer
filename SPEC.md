@@ -14,7 +14,7 @@ Yearly trends and tour comparisons are possible later features.
 
 ## 2. Data contract
 
-- **Candidate source.** [setlist.fm API](https://api.setlist.fm/docs/1.0/index.html). The artist setlists endpoint is documented. A live sample, usable record count, and artist selection are pending.
+- **Candidate source.** [setlist.fm API](https://api.setlist.fm/docs/1.0/index.html). An opt-in smoke test checks that an authenticated request to the artist setlists endpoint returns a JSON page with a setlist ID and date. A usable record count and the project's initial artist selection are pending.
 - **Planned fields.** Setlist ID, event date, artist ID and name, venue name and available city and country, optional tour name, and song titles from the recorded sets and encores.
 - **Planned cleaning.** Keep one concert record per setlist ID, parse event dates, and use trimmed, case-folded song titles as lookup keys while retaining a display title. Require a valid date and at least one usable title for inclusion in the analytical dataset. Keep concerts with missing venue, city, or tour details and display available location information.
 - **Completeness.** Setlists can be incomplete, missing, or revised. Results describe the available records. A usable record can still omit songs. Spelling variants, medleys, and covers may need a more precise rule after inspecting a sample.
