@@ -5,7 +5,7 @@ from datetime import datetime
 
 import streamlit as st
 
-from analyzer import compare_concerts, song_frequency, song_history
+from analyzer import compare_concerts, rank_songs, song_history
 from api_client import SetlistAPIError, fetch_artist_setlists, search_artists
 from index import SetlistIndex, normalize_song
 from models import Concert
@@ -32,6 +32,15 @@ def artist_label(artist: dict) -> str:
     return f"{artist['name']} — {description}" if description else artist["name"]
 
 
+def clear_analysis() -> None:
+    """Discard the loaded sample and its derived state before an artist change."""
+    for key in (
+        "concerts", "setlist_index", "ranking_query",
+        "comparison_first", "comparison_second", "song_query",
+    ):
+        st.session_state.pop(key, None)
+
+
 def render_artist_controls() -> None:
     """Search for an artist and load setlists for the selected match."""
     with st.form("artist_search"):
@@ -42,9 +51,7 @@ def render_artist_controls() -> None:
     if searched:
         st.session_state["selected_artist"] = None
         st.session_state["artist_matches"] = {}
-        st.session_state.pop("concerts", None)
-        for key in ("ranking_query", "comparison_first", "comparison_second", "song_query"):
-            st.session_state.pop(key, None)
+        clear_analysis()
         if not artist_name.strip():
             st.error("Enter an artist name.")
         else:
@@ -75,9 +82,7 @@ def render_artist_controls() -> None:
         submitted = st.form_submit_button("Load setlists")
 
     if submitted:
-        st.session_state.pop("concerts", None)
-        for key in ("ranking_query", "comparison_first", "comparison_second", "song_query"):
-            st.session_state.pop(key, None)
+        clear_analysis()
         if artist_mbid is None:
             st.error("Select a matching artist.")
         else:
@@ -95,9 +100,9 @@ def render_artist_controls() -> None:
                     )
 
 
-def render_frequency(concerts: list[Concert]) -> None:
+def render_frequency(concerts: list[Concert], index: SetlistIndex) -> None:
     """Show the full ranking alongside summaries of the loaded concerts."""
-    ranking = song_frequency(concerts)
+    ranking = rank_songs(index)
     table, charts = st.columns([1, 1.25], gap="large")
 
     with table:
@@ -257,7 +262,7 @@ def render_comparison(concerts: list[Concert]) -> None:
         render_song_list(second_only)
 
 
-def render_history(concerts: list[Concert]) -> None:
+def render_history(index: SetlistIndex) -> None:
     """Search for a song and list matching concerts newest first."""
     query = st.text_input(
         "Song title",
@@ -268,7 +273,7 @@ def render_history(concerts: list[Concert]) -> None:
         st.info("Enter a song title to find its concert history.")
         return
 
-    matches = song_history(SetlistIndex(concerts), query)
+    matches = song_history(index, query)
     if not matches:
         st.info("No concerts found for that song.")
         return
@@ -288,7 +293,7 @@ def render_history(concerts: list[Concert]) -> None:
     )
 
 
-def render_dashboard(concerts: list[Concert]) -> None:
+def render_dashboard(concerts: list[Concert], index: SetlistIndex) -> None:
     """Render the dashboard for the active set of loaded concerts."""
     st.title("Concert Setlist Explorer")
     st.caption(f"{concerts[0].artist} · {len(concerts)} usable concerts")
@@ -296,11 +301,11 @@ def render_dashboard(concerts: list[Concert]) -> None:
         ["Song Frequency", "Concert Comparison", "Song History"]
     )
     with frequency:
-        render_frequency(concerts)
+        render_frequency(concerts, index)
     with comparison:
         render_comparison(concerts)
     with history:
-        render_history(concerts)
+        render_history(index)
 
     sources = [concert for concert in concerts if concert.url]
     if sources:
@@ -322,8 +327,12 @@ def main() -> None:
 
     concerts = st.session_state.get("concerts")
     if concerts:
+        index = st.session_state.get("setlist_index")
+        if index is None:
+            index = SetlistIndex(concerts)
+            st.session_state["setlist_index"] = index
         with results_panel.container():
-            render_dashboard(concerts)
+            render_dashboard(concerts, index)
 
 
 if __name__ == "__main__":

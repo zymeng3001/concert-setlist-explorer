@@ -20,7 +20,11 @@ def _normalized_titles(concert: Concert) -> dict[str, str]:
 
 def song_frequency(concerts: list[Concert]) -> list[tuple[str, int]]:
     """Rank titles by the number of concerts containing them."""
-    index = SetlistIndex(concerts)
+    return rank_songs(SetlistIndex(concerts))
+
+
+def rank_songs(index: SetlistIndex) -> list[tuple[str, int]]:
+    """Rank songs using an existing index."""
     ranked = [
         (index.display_titles[title], len(concert_ids))
         for title, concert_ids in index.song_index.items()
@@ -56,7 +60,10 @@ def compare_concerts(
 
 def song_history(index: SetlistIndex, song: str) -> list[Concert]:
     """Return matching concerts newest first, breaking date ties by concert ID."""
-    return sorted(index.search(song), key=_newest_first_key)
+    return sorted(
+        (index.concerts[concert_id] for concert_id in index.search_indexed(song)),
+        key=_newest_first_key,
+    )
 
 
 class SetlistAnalyzer:

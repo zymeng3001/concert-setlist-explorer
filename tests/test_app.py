@@ -125,6 +125,7 @@ def test_new_search_resets_selection_and_waits_for_a_successful_load(app_path, m
     assert not app.dataframe
     assert not app.get("vega_lite_chart")
     assert "concerts" not in app.session_state
+    assert "setlist_index" not in app.session_state
 
     submit(app, "Load setlists")
     assert app.error[0].value == "Select a matching artist."
@@ -220,7 +221,11 @@ def test_ranking_search_preserves_appearance_rates_and_chart_data(app_path, conc
     assert app.tabs[0].dataframe[0].value.to_dict("records") == original_ranking
 
 
-def test_app_displays_frequency_comparison_and_history(app_path, concerts):
+def test_app_displays_frequency_comparison_and_history(app_path, concerts, monkeypatch):
+    import index
+
+    build_index = Mock(wraps=index.SetlistIndex)
+    monkeypatch.setattr(index, "SetlistIndex", build_index)
 
     app = AppTest.from_file(str(app_path))
     app.session_state["concerts"] = concerts
@@ -247,3 +252,4 @@ def test_app_displays_frequency_comparison_and_history(app_path, concerts):
 
     history = tabs["Song History"].dataframe[0].value
     assert history["Venue"].tolist() == ["West Hall", "East Hall", "Old Hall"]
+    build_index.assert_called_once_with(concerts)
