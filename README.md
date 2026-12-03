@@ -25,7 +25,7 @@ Yearly trends and tour comparisons can follow the first release.
 
 ## Repository status
 
-The Streamlit app searches by artist name, loads setlists for the selected match, and shows a song frequency table. Concert Comparison and Song History have placeholder tabs. [SPEC.md](SPEC.md) describes the data contract and analysis. [AI_LOG.md](AI_LOG.md) records AI-assisted work.
+The Streamlit app searches by artist name, loads setlists for the selected match, and shows an interactive song frequency dashboard. Concert Comparison and Song History have placeholder tabs. [SPEC.md](SPEC.md) describes the data contract and analysis. [AI_LOG.md](AI_LOG.md) records AI-assisted work.
 
 ## Local setup
 
@@ -61,7 +61,7 @@ With `SETLIST_API_KEY` in your local `.env`, run this from the repository root i
 .venv/bin/python -m streamlit run app.py
 ```
 
-Enter an artist name such as **The Beatles** and select **Search artists**. Choose the artist from the matches, set the page limit, and select **Load setlists**. The app shows the first page of matches and includes descriptions when setlist.fm supplies them. It defaults to loading two pages of setlists and shows the usable concert count, song frequency table, and source links.
+Enter an artist name such as **The Beatles** and select **Search artists**. Choose the artist from the matches, set the page limit, and select **Load setlists**. The app shows the first page of matches and includes descriptions when setlist.fm supplies them. It defaults to loading two pages of setlists. The Song Frequency tab shows the full ranking beside charts of the top 10 songs and the number of usable concerts by year. Hover over a bar to see its count. Source links appear below the tabs.
 
 ## Tests
 

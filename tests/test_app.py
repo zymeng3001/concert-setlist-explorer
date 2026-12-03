@@ -1,7 +1,9 @@
 """Exercise the Streamlit loader and analysis views with local fixtures."""
 
+import json
 from unittest.mock import Mock
 
+import pyarrow as pa
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -104,6 +106,36 @@ def test_new_search_clears_previous_options_when_no_artist_matches(app_path, mon
     assert not app.exception
     assert not app.selectbox
     assert any("No artists found" in message.value for message in app.info)
+
+
+def test_frequency_charts_show_top_songs_and_loaded_year_counts(app_path, concerts):
+    from models import Concert
+
+    extra = Concert(
+        "extra", "Example Artist", "09-02-2024", "New Hall",
+        [f"Extra {number}" for number in range(10)],
+    )
+    app = AppTest.from_file(str(app_path))
+    app.session_state["concerts"] = [*concerts, extra]
+    app.run()
+    assert not app.exception
+
+    frequency = app.tabs[0]
+    ranking = frequency.dataframe[0].value
+    assert len(ranking) > 10
+    top_chart, year_chart = frequency.get("vega_lite_chart")
+    top_rows = pa.ipc.open_stream(top_chart.proto.data.data).read_all().to_pylist()
+    year_rows = pa.ipc.open_stream(year_chart.proto.data.data).read_all().to_pylist()
+
+    assert top_rows == ranking.head(10).to_dict("records")
+    assert top_rows[0] == {"Song": "Signal", "Concerts": 3}
+    song_axis = json.loads(top_chart.proto.spec)["encoding"]["y"]
+    assert song_axis["sort"] == [row["Song"] for row in top_rows]
+    assert song_axis["axis"]["labelOverlap"] is False
+    assert year_rows == [
+        {"Year": "2023", "Concerts": 1},
+        {"Year": "2024", "Concerts": 4},
+    ]
 
 
 @pytest.mark.skip(reason="Comparison and history views are scheduled for the next build step.")

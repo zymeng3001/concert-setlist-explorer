@@ -6,7 +6,7 @@ Status: working draft. The Streamlit loader and Song Frequency view are implemen
 
 The first release will accept recorded setlists for one artist and offer three Streamlit interactions.
 
-- **Song Frequency.** Count a song once per usable concert, including when its title appears multiple times in one setlist. Sort by descending count, breaking ties by normalized title.
+- **Song Frequency.** Count a song once per usable concert, including when its title appears multiple times in one setlist. Sort by descending count, breaking ties by normalized title. The dashboard shows the full ranking and charts up to its first ten songs. A second chart counts usable concerts by year within the loaded sample.
 - **Concert Comparison.** Compare two usable setlists using Jaccard similarity, the number of shared distinct titles divided by the number of distinct titles across both concerts. Return the shared titles and those unique to each concert.
 - **Song History.** Normalize the queried title and find matching concerts through the inverted index. Return each concert's date and available venue and location, newest first, with setlist ID as the tie-breaker. An unknown title returns an empty result.
 
@@ -36,6 +36,7 @@ Let `N` be the number of usable concerts, `P` the number of title entries before
 | Look up concerts for one song | O(1 + k) to copy matching IDs through `search_indexed`. The `search` wrapper takes O(N + k) to return records in input order. | O(P + N) worst case to scan all concerts |
 | Sort song history by date and ID | O(k log k) after lookup | O(k log k) after lookup |
 | Rank songs by appearances | O(U log U) for an existing index. `song_frequency` also takes O(P + N) to build its index. | O(P + N + U log U) to deduplicate per concert, tally, and sort |
+| Summarize loaded concerts by year | O(N + Y log Y) to count concerts and sort the Y observed years. | Same. |
 | Compare two selected concerts | O(a + b) for the score from temporary sets. Sorting the title lists adds at most O((a + b) log(a + b)). | Same if it builds temporary sets and sorts the same outputs. |
 
 The index is intended to help repeated song lookups and rankings. It incurs storage and construction costs and may give little benefit for a one-off query on a small dataset. To evaluate it, compare the indexed and scan results on the same records, then measure lookup times separately from index construction at different dataset sizes.

@@ -1,5 +1,6 @@
 """Streamlit entry point for exploring setlist.fm concert records."""
 
+from collections import Counter
 from datetime import datetime
 
 import streamlit as st
@@ -80,8 +81,81 @@ def render_artist_controls() -> None:
                 st.error(str(error))
 
 
+def render_frequency(concerts: list[Concert]) -> None:
+    """Show the full ranking alongside summaries of the loaded concerts."""
+    ranking = song_frequency(concerts)
+    table, charts = st.columns([1, 1.25], gap="large")
+
+    with table:
+        st.subheader("Song ranking")
+        st.caption(f"{len(ranking):,} distinct songs")
+        st.dataframe(
+            {
+                "Song": [title for title, _ in ranking],
+                "Concerts": [count for _, count in ranking],
+            },
+            height=500,
+            hide_index=True,
+        )
+
+    with charts:
+        top_songs = ranking[:10]
+        st.subheader("Most-played songs")
+        st.vega_lite_chart(
+            data=[{"Song": title, "Concerts": count} for title, count in top_songs],
+            spec={
+                "description": "Up to ten songs ranked by their appearances in loaded concerts.",
+                "mark": {"type": "bar", "color": "#5B91FF", "tooltip": True},
+                "encoding": {
+                    "y": {
+                        "field": "Song",
+                        "type": "nominal",
+                        "sort": [title for title, _ in top_songs],
+                        "title": None,
+                        "axis": {"labelLimit": 200, "labelOverlap": False},
+                    },
+                    "x": {
+                        "field": "Concerts",
+                        "type": "quantitative",
+                        "axis": {"tickMinStep": 1, "labelFlush": True},
+                    },
+                },
+            },
+            height=max(120, 26 * len(top_songs)),
+        )
+
+        st.subheader("Loaded concerts by year")
+        counts_by_year = Counter(concert.year for concert in concerts)
+        st.vega_lite_chart(
+            data=[
+                {"Year": str(year), "Concerts": count}
+                for year, count in sorted(counts_by_year.items())
+            ],
+            spec={
+                "description": "Usable concerts in the loaded sample, grouped by year.",
+                "mark": {"type": "bar", "color": "#37AA99", "tooltip": True},
+                "encoding": {
+                    "x": {
+                        "field": "Year",
+                        "type": "ordinal",
+                        "sort": "ascending",
+                        "title": None,
+                        "axis": {"labelAngle": 0, "labelOverlap": "greedy"},
+                    },
+                    "y": {
+                        "field": "Concerts",
+                        "type": "quantitative",
+                        "axis": {"tickMinStep": 1},
+                    },
+                },
+            },
+            height=170,
+        )
+
+
 def main() -> None:
     """Render loading controls and the first release's three tabs."""
+    st.set_page_config(page_title="Concert Setlist Explorer", layout="wide")
     st.title("Concert Setlist Explorer")
     with st.sidebar:
         render_artist_controls()
@@ -99,14 +173,7 @@ def main() -> None:
         ["Song Frequency", "Concert Comparison", "Song History"]
     )
     with frequency:
-        ranking = song_frequency(concerts)
-        st.dataframe(
-            {
-                "Song": [title for title, _ in ranking],
-                "Concerts": [count for _, count in ranking],
-            },
-            hide_index=True,
-        )
+        render_frequency(concerts)
     with comparison:
         st.info("Concert comparison is coming in the next build step.")
     with history:
