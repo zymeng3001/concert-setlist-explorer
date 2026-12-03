@@ -289,7 +289,7 @@ def render_history(index: SetlistIndex) -> None:
             for concert in matches
         ],
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
 
 

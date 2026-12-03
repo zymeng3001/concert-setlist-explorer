@@ -74,4 +74,4 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 
 - **Request.** Review the repo against the capstone requirements and apply the fixes in order.
 - **Kept and changed.** Published the completed comparison and history views, excluded tape tracks, reused the index across searches, and aligned the dependencies and docs with the app. Added checks for tape parsing and index reuse, plus a small timing comparison.
-- **Why.** The changes keep recorded playback out of live appearance counts and let repeated searches benefit from the inverted index. The README now points readers to API registration and the local configuration template.
+- **Why.** The changes keep recorded playback out of live appearance counts and let repeated searches benefit from the inverted index. A clean WSL clone passed 51 tests and rendered all three views with 40 usable Beatles concerts. The live connection test remains opt-in.
