@@ -59,7 +59,7 @@ def test_app_loads_and_keeps_usable_concerts_across_reruns(app_path, monkeypatch
     fake_fetch.assert_called_once()
 
 
-def test_app_shows_fetch_error_and_keeps_previous_data(app_path, concerts, monkeypatch):
+def test_app_shows_fetch_error_and_keeps_dashboard_empty(app_path, concerts, monkeypatch):
     import api_client
 
     monkeypatch.setattr(
@@ -75,17 +75,68 @@ def test_app_shows_fetch_error_and_keeps_previous_data(app_path, concerts, monke
     app = AppTest.from_file(str(app_path))
     app.session_state["concerts"] = concerts
     app.run()
+    assert app.tabs
     app.text_input(key="artist_name").set_value("Example Artist")
     submit(app, "Search artists")
+    assert not app.tabs
     app.selectbox(key="selected_artist").select("example-mbid")
     submit(app, "Load setlists")
 
     assert not app.exception
     assert "page 1, HTTP 403" in app.error[0].value
-    assert app.session_state["concerts"] == concerts
-    assert app.tabs[0].dataframe[0].value.iloc[0][["Song", "Concerts"]].tolist() == [
-        "Signal", 3
+    assert "concerts" not in app.session_state
+    assert not app.tabs
+
+
+def test_new_search_resets_selection_and_waits_for_a_successful_load(app_path, monkeypatch):
+    import api_client
+
+    artists = [
+        {"mbid": "first", "name": "First Artist"},
+        {"mbid": "second", "name": "Second Artist"},
     ]
+    monkeypatch.setattr(api_client, "search_artists", Mock(return_value=artists))
+    fetch = Mock(side_effect=[
+        [{
+            "id": "first-concert", "eventDate": "05-09-2024", "artist": artists[0],
+            "sets": {"set": [{"song": [{"name": "First Song"}]}]},
+        }],
+        [{
+            "id": "second-concert", "eventDate": "05-09-2024", "artist": artists[1],
+            "sets": {"set": [{"song": [{"name": "Second Song"}]}]},
+        }],
+    ])
+    monkeypatch.setattr(api_client, "fetch_artist_setlists", fetch)
+
+    app = AppTest.from_file(str(app_path)).run()
+    app.text_input(key="artist_name").set_value("First Artist")
+    submit(app, "Search artists")
+    app.selectbox(key="selected_artist").select("first")
+    submit(app, "Load setlists")
+    app.text_input(key="ranking_query").set_value("First Song").run()
+    assert app.tabs[0].dataframe[0].value["Song"].tolist() == ["First Song"]
+
+    app.text_input(key="artist_name").set_value("Second Artist")
+    submit(app, "Search artists")
+    assert not app.exception
+    assert app.selectbox(key="selected_artist").value is None
+    assert app.selectbox(key="selected_artist").options == ["First Artist", "Second Artist"]
+    assert not app.tabs
+    assert not app.dataframe
+    assert not app.get("vega_lite_chart")
+    assert "concerts" not in app.session_state
+
+    submit(app, "Load setlists")
+    assert app.error[0].value == "Select a matching artist."
+    assert not app.tabs
+    fetch.assert_called_once_with("first", max_pages=2)
+
+    app.selectbox(key="selected_artist").select("second")
+    submit(app, "Load setlists")
+    assert not app.exception
+    assert app.text_input(key="ranking_query").value == ""
+    assert app.tabs[0].dataframe[0].value["Song"].tolist() == ["Second Song"]
+    assert fetch.call_args.args == ("second",)
 
 
 def test_new_search_clears_previous_options_when_no_artist_matches(app_path, monkeypatch):

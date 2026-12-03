@@ -10,7 +10,7 @@ The first release will accept recorded setlists for one artist and offer three S
 - **Concert Comparison.** Compare two usable setlists using Jaccard similarity, the number of shared distinct titles divided by the number of distinct titles across both concerts. Return the shared titles and those unique to each concert.
 - **Song History.** Normalize the queried title and find matching concerts through the inverted index. Return each concert's date and available venue and location, newest first, with setlist ID as the tie-breaker. An unknown title returns an empty result.
 
-The Streamlit loader searches when the user submits an artist name. It shows the first page of matches and any descriptions supplied by setlist.fm. The user selects a match and submits the setlist form, which defaults to two pages. Successful loads replace the session's concert list after filtering out records with no songs or an invalid date. A failed load reports the API error and retains the previous list if one exists. Yearly trends and tour comparisons are possible later features.
+The Streamlit loader searches when the user submits an artist name, clearing the selected artist, dashboard, and ranking filter. It shows the first page of matches and any descriptions supplied by setlist.fm. The user selects a match and submits the setlist form, which defaults to two pages. The setlist form clears any prior results and displays the dashboard after loading at least one concert with songs and a valid date. Failed or empty loads show a sidebar message and leave the dashboard blank. Yearly trends and tour comparisons are possible later features.
 
 ## 2. Data contract
 

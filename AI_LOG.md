@@ -62,6 +62,7 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 - **Request.** Let the user search by artist name.
 - **Kept and changed.** Added an artist search and match selector, reusing the client's request handling. The app uses the chosen artist's ID internally. Updated the tests and setup docs.
 - **Why.** Users can find the intended artist without looking up an identifier. All 46 active tests passed in WSL, and searching for The Beatles and loading two pages returned 40 usable concerts.
+- **Follow-up.** Reset the artist selection, ranking filter, and dashboard when a new search starts. Show the dashboard after a successful load so the previous artist's results cannot be mistaken for the new match. Added a WSL test for the full switch between artists.
 
 ## 2026-12-02 — Song Frequency dashboard with Codex
 

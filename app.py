@@ -38,9 +38,12 @@ def render_artist_controls() -> None:
         artist_name = st.text_input("Artist name", key="artist_name")
         searched = st.form_submit_button("Search artists")
 
+    match_panel = st.empty()
     if searched:
-        st.session_state.pop("selected_artist", None)
+        st.session_state["selected_artist"] = None
         st.session_state["artist_matches"] = {}
+        st.session_state.pop("concerts", None)
+        st.session_state.pop("ranking_query", None)
         if not artist_name.strip():
             st.error("Enter an artist name.")
         else:
@@ -58,11 +61,12 @@ def render_artist_controls() -> None:
     matches = st.session_state.get("artist_matches", {})
     if not matches:
         return
-    with st.form("setlist_loader"):
+    with match_panel.container(), st.form("setlist_loader"):
         artist_mbid = st.selectbox(
             "Matching artists",
             list(matches),
             index=None,
+            placeholder="Choose an artist",
             format_func=lambda mbid: artist_label(matches[mbid]),
             key="selected_artist",
         )
@@ -70,16 +74,23 @@ def render_artist_controls() -> None:
         submitted = st.form_submit_button("Load setlists")
 
     if submitted:
+        st.session_state.pop("concerts", None)
+        st.session_state.pop("ranking_query", None)
         if artist_mbid is None:
             st.error("Select a matching artist.")
         else:
             try:
                 with st.spinner("Loading setlists…"):
-                    st.session_state["concerts"] = load_concerts(
-                        artist_mbid, int(max_pages)
-                    )
+                    concerts = load_concerts(artist_mbid, int(max_pages))
             except SetlistAPIError as error:
                 st.error(str(error))
+            else:
+                if concerts:
+                    st.session_state["concerts"] = concerts
+                else:
+                    st.warning(
+                        "The fetched pages contain no concerts with a valid date and songs."
+                    )
 
 
 def render_frequency(concerts: list[Concert]) -> None:
@@ -183,21 +194,9 @@ def render_frequency(concerts: list[Concert]) -> None:
         )
 
 
-def main() -> None:
-    """Render loading controls and the first release's three tabs."""
-    st.set_page_config(page_title="Concert Setlist Explorer", layout="wide")
+def render_dashboard(concerts: list[Concert]) -> None:
+    """Render the dashboard for the active set of loaded concerts."""
     st.title("Concert Setlist Explorer")
-    with st.sidebar:
-        render_artist_controls()
-
-    concerts = st.session_state.get("concerts")
-    if concerts is None:
-        st.info("Search for an artist, then select a match to load their setlists.")
-        return
-    if not concerts:
-        st.warning("The fetched pages contain no concerts with a valid date and songs.")
-        return
-
     st.caption(f"{concerts[0].artist} · {len(concerts)} usable concerts")
     frequency, comparison, history = st.tabs(
         ["Song Frequency", "Concert Comparison", "Song History"]
@@ -218,6 +217,19 @@ def main() -> None:
                     for concert in sources
                 )
             )
+
+
+def main() -> None:
+    """Render the sidebar and show results only after a successful load."""
+    st.set_page_config(page_title="Concert Setlist Explorer", layout="wide")
+    results_panel = st.empty()
+    with st.sidebar:
+        render_artist_controls()
+
+    concerts = st.session_state.get("concerts")
+    if concerts:
+        with results_panel.container():
+            render_dashboard(concerts)
 
 
 if __name__ == "__main__":
