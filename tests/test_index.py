@@ -22,8 +22,9 @@ def index_module(require_source):
 def test_index_and_linear_scan_find_exactly_the_expected_concerts(
     index_module, concerts, query, expected_ids
 ):
-    indexed = index_module.SongIndex(concerts).search(query)
-    scanned = index_module.linear_search(concerts, query)
+    index = index_module.SetlistIndex(concerts)
+    indexed = index.search_indexed(query)
+    scanned = index.search_linear(query)
 
-    assert sorted(concert.concert_id for concert in indexed) == expected_ids
-    assert sorted(concert.concert_id for concert in scanned) == expected_ids
+    assert sorted(indexed) == expected_ids
+    assert sorted(scanned) == expected_ids
