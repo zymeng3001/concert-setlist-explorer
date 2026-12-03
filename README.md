@@ -61,7 +61,9 @@ With `SETLIST_API_KEY` in your local `.env`, run this from the repository root i
 .venv/bin/python -m streamlit run app.py
 ```
 
-Enter an artist name such as **The Beatles** and select **Search artists**. Choose the artist from the matches, set the page limit, and select **Load setlists**. The app shows the first page of matches and includes descriptions when setlist.fm supplies them. It defaults to loading two pages of setlists. The Song Frequency tab shows the full ranking beside charts of the top 10 songs and the number of usable concerts by year. Hover over a bar to see its count. Source links appear below the tabs.
+Enter an artist name such as **The Beatles** and select **Search artists**. Choose the artist from the matches, set the page limit, and select **Load setlists**. The app shows the first page of matches and includes descriptions when setlist.fm supplies them. It defaults to loading two pages of setlists.
+
+In **Song ranking**, enter all or part of a title in **Search songs** and press Enter. The **Appearance rate** is the percentage of loaded usable concerts that included the song. The top-song and yearly charts summarize the whole loaded sample. Hover over a bar to see its count. Source links appear below the tabs.
 
 ## Tests
 

@@ -6,7 +6,7 @@ Status: working draft. The Streamlit loader and Song Frequency view are implemen
 
 The first release will accept recorded setlists for one artist and offer three Streamlit interactions.
 
-- **Song Frequency.** Count a song once per usable concert, including when its title appears multiple times in one setlist. Sort by descending count, breaking ties by normalized title. The dashboard shows the full ranking and charts up to its first ten songs. A second chart counts usable concerts by year within the loaded sample.
+- **Song Frequency.** Count a song once per usable concert, including when its title appears multiple times in one setlist. Sort by descending count, breaking ties by normalized title. The appearance rate is the song's count divided by the number of loaded usable concerts. The table supports partial title matches after case-folding and normalizing whitespace. Searching preserves rank order, appearance rates, and both charts. The charts show up to the first ten songs of the full ranking and count usable concerts by year within the loaded sample.
 - **Concert Comparison.** Compare two usable setlists using Jaccard similarity, the number of shared distinct titles divided by the number of distinct titles across both concerts. Return the shared titles and those unique to each concert.
 - **Song History.** Normalize the queried title and find matching concerts through the inverted index. Return each concert's date and available venue and location, newest first, with setlist ID as the tie-breaker. An unknown title returns an empty result.
 

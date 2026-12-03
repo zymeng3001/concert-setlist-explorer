@@ -50,7 +50,7 @@ def test_app_loads_and_keeps_usable_concerts_across_reruns(app_path, monkeypatch
         "Song Frequency", "Concert Comparison", "Song History"
     }
     assert app.tabs[0].dataframe[0].value.to_dict("records") == [
-        {"Song": "Signal", "Concerts": 1}
+        {"Song": "Signal", "Concerts": 1, "Appearance rate": 1.0}
     ]
 
     app.run()
@@ -127,7 +127,7 @@ def test_frequency_charts_show_top_songs_and_loaded_year_counts(app_path, concer
     top_rows = pa.ipc.open_stream(top_chart.proto.data.data).read_all().to_pylist()
     year_rows = pa.ipc.open_stream(year_chart.proto.data.data).read_all().to_pylist()
 
-    assert top_rows == ranking.head(10).to_dict("records")
+    assert top_rows == ranking[["Song", "Concerts"]].head(10).to_dict("records")
     assert top_rows[0] == {"Song": "Signal", "Concerts": 3}
     song_axis = json.loads(top_chart.proto.spec)["encoding"]["y"]
     assert song_axis["sort"] == [row["Song"] for row in top_rows]
@@ -136,6 +136,37 @@ def test_frequency_charts_show_top_songs_and_loaded_year_counts(app_path, concer
         {"Year": "2023", "Concerts": 1},
         {"Year": "2024", "Concerts": 4},
     ]
+
+
+def test_ranking_search_preserves_appearance_rates_and_chart_data(app_path, concerts):
+    app = AppTest.from_file(str(app_path))
+    app.session_state["concerts"] = concerts
+    app.run()
+    frequency = app.tabs[0]
+    original_ranking = frequency.dataframe[0].value.to_dict("records")
+    original_charts = [
+        chart.proto.data.data for chart in frequency.get("vega_lite_chart")
+    ]
+    assert original_ranking[0] == {
+        "Song": "Signal", "Concerts": 3, "Appearance rate": 0.75
+    }
+
+    app.text_input(key="ranking_query").set_value("  SiDe  ").run()
+    frequency = app.tabs[0]
+    assert not app.exception
+    assert frequency.dataframe[0].value.to_dict("records") == [
+        {"Song": "B-side", "Concerts": 2, "Appearance rate": 0.5}
+    ]
+    assert [
+        chart.proto.data.data for chart in frequency.get("vega_lite_chart")
+    ] == original_charts
+
+    app.text_input(key="ranking_query").set_value("Missing title").run()
+    assert not app.tabs[0].dataframe
+    assert app.tabs[0].info[0].value == "No songs match your search."
+
+    app.text_input(key="ranking_query").set_value("").run()
+    assert app.tabs[0].dataframe[0].value.to_dict("records") == original_ranking
 
 
 @pytest.mark.skip(reason="Comparison and history views are scheduled for the next build step.")

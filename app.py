@@ -7,6 +7,7 @@ import streamlit as st
 
 from analyzer import song_frequency
 from api_client import SetlistAPIError, fetch_artist_setlists, search_artists
+from index import normalize_song
 from models import Concert
 
 
@@ -88,15 +89,44 @@ def render_frequency(concerts: list[Concert]) -> None:
 
     with table:
         st.subheader("Song ranking")
-        st.caption(f"{len(ranking):,} distinct songs")
-        st.dataframe(
-            {
-                "Song": [title for title, _ in ranking],
-                "Concerts": [count for _, count in ranking],
-            },
-            height=500,
-            hide_index=True,
+        query = normalize_song(
+            st.text_input(
+                "Search songs",
+                placeholder="Enter a song title or part of it",
+                key="ranking_query",
+            )
         )
+        matches = ranking
+        if query:
+            matches = [
+                (title, count) for title, count in ranking
+                if query in normalize_song(title)
+            ]
+            st.caption(f"{len(matches):,} of {len(ranking):,} songs")
+        else:
+            st.caption(f"{len(ranking):,} distinct songs")
+
+        if matches:
+            st.dataframe(
+                [
+                    {
+                        "Song": title,
+                        "Concerts": count,
+                        "Appearance rate": count / len(concerts),
+                    }
+                    for title, count in matches
+                ],
+                column_config={
+                    "Appearance rate": st.column_config.NumberColumn(
+                        format="percent",
+                        help="Share of loaded usable concerts that included the song.",
+                    ),
+                },
+                height=500,
+                hide_index=True,
+            )
+        else:
+            st.info("No songs match your search.")
 
     with charts:
         top_songs = ranking[:10]

@@ -63,8 +63,8 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 - **Kept and changed.** Added an artist search and match selector, reusing the client's request handling. The app uses the chosen artist's ID internally. Updated the tests and setup docs.
 - **Why.** Users can find the intended artist without looking up an identifier. All 46 active tests passed in WSL, and searching for The Beatles and loading two pages returned 40 usable concerts.
 
-## 2026-12-02 — Song Frequency charts with Codex
+## 2026-12-02 — Song Frequency dashboard with Codex
 
-- **Request.** Use the empty space beside the ranking to summarize the results visually.
-- **Kept and changed.** Switched to a wide layout and kept the full ranking beside interactive charts for the top ten songs and usable concerts by year. Added a fixture-based check for the chart data.
-- **Why.** The charts show the leading songs and the years covered by the loaded sample. The WSL suite reported 47 passing tests, and Chrome rendered both charts beside the table with live Beatles data.
+- **Request.** Add summary charts beside the ranking and let users search for a song and see its chance of appearing.
+- **Kept and changed.** Added top-song and yearly charts in a wide layout, plus partial title search and an appearance rate based on all loaded usable concerts.
+- **Why.** The charts summarize the sample, and the filter helps users find individual titles. Chrome rendered both charts with live Beatles data. The WSL suite passed 48 tests, including checks that search preserves the rates and chart data.
