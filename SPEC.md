@@ -1,6 +1,6 @@
 # Concert Setlist Explorer Specification
 
-Status: design draft. The contract below describes intended behavior. The source and complexity assumptions need verification during implementation.
+Status: working draft. The Streamlit loader and Song Frequency view are implemented. The Concert Comparison and Song History views are planned.
 
 ## 1. System claims
 
@@ -10,7 +10,7 @@ The first release will accept recorded setlists for one artist and offer three S
 - **Concert Comparison.** Compare two usable setlists using Jaccard similarity, the number of shared distinct titles divided by the number of distinct titles across both concerts. Return the shared titles and those unique to each concert.
 - **Song History.** Normalize the queried title and find matching concerts through the inverted index. Return each concert's date and available venue and location, newest first, with setlist ID as the tie-breaker. An unknown title returns an empty result.
 
-Yearly trends and tour comparisons are possible later features.
+The Streamlit loader requests records only when the user submits the artist form. The form defaults to two pages. Successful loads replace the session's concert list after filtering out records with no songs or an invalid date. A failed load reports the API error and retains the previous list if one exists. Yearly trends and tour comparisons are possible later features.
 
 ## 2. Data contract
 
@@ -31,18 +31,18 @@ Let `N` be the number of usable concerts, `P` the number of title entries before
 | Operation | Proposed sets and index | Straight scan |
 | --- | --- | --- |
 | Prepare records | O(P + N) time, with O(P + N) space for sets and mappings | O(P + N) to prepare and store concert lists |
-| Look up concerts for one song | O(1 + k) to retrieve matching records | O(P + N) worst case to scan all concerts |
+| Look up concerts for one song | O(1 + k) to copy matching IDs through `search_indexed`. The `search` wrapper takes O(N + k) to return records in input order. | O(P + N) worst case to scan all concerts |
 | Sort song history by date and ID | O(k log k) after lookup | O(k log k) after lookup |
-| Rank songs by appearances | O(U log U) to read posting sizes and sort | O(P + N + U log U) to deduplicate per concert, tally, and sort |
-| Compare two selected concerts | O(a + b) using stored sets | O(a + b) if temporary sets are built from the lists on each comparison |
+| Rank songs by appearances | O(U log U) for an existing index. `song_frequency` also takes O(P + N) to build its index. | O(P + N + U log U) to deduplicate per concert, tally, and sort |
+| Compare two selected concerts | O(a + b) for the score from temporary sets. Sorting the title lists adds at most O((a + b) log(a + b)). | Same if it builds temporary sets and sorts the same outputs. |
 
 The index is intended to help repeated song lookups and rankings. It incurs storage and construction costs and may give little benefit for a one-off query on a small dataset. To evaluate it, compare the indexed and scan results on the same records, then measure lookup times separately from index construction at different dataset sizes.
 
 ### Draft interfaces exercised by the tests
 
-- `SongIndex(concerts).search(title)` and `linear_search(concerts, title)` return matching concert records. Lookup order is unspecified.
+- `SetlistIndex(concerts).search_indexed(title)` and `search_linear(title)` return sets of matching IDs. The indexed search and the scan must agree.
 - `song_frequency(concerts)` returns ranked `(title, count)` rows. `compare_concerts(first, second)` returns `(score, shared, only_first, only_second)`. `song_history(index, title)` returns the matching concerts in history order.
-- The Streamlit test seeds the session state's `concerts` value and exercises the Song Frequency, Concert Comparison, and Song History tabs. It uses the widget keys `comparison_first`, `comparison_second`, and `song_query`. It expects concert selection values to be IDs, a percentage metric for comparison, a frequency table with `Song` and `Concerts` columns, and a history table with a `Venue` column.
+- Active Streamlit tests use fixture data to check the loader and the frequency table's `Song` and `Concerts` columns. The planned three-view test also uses the widget keys `comparison_first`, `comparison_second`, and `song_query`. It expects concert selection values to be IDs, a percentage metric for comparison, and a history table with a `Venue` column.
 
 ## 4. Falsification line
 

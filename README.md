@@ -25,11 +25,11 @@ Yearly trends and tour comparisons can follow the first release.
 
 ## Repository status
 
-Authenticated access to setlist.fm is verified. [SPEC.md](SPEC.md) describes the observed JSON structure and proposed analysis. [AI_LOG.md](AI_LOG.md) records AI-assisted work. The initial artist is open.
+The Streamlit app loads an artist's setlists and shows a song frequency table. Concert Comparison and Song History have placeholder tabs. [SPEC.md](SPEC.md) describes the data contract and analysis. [AI_LOG.md](AI_LOG.md) records AI-assisted work.
 
 ## Local setup
 
-Run these commands from the repository root in WSL with Python 3 available.
+Run these commands from the repository root in WSL with Python 3.10 or newer available.
 
 ```bash
 python3 -m venv .venv
@@ -53,9 +53,19 @@ Use another artist's MusicBrainz ID to change the artist. Omit `max_pages` to fe
 
 The client raises `SetlistAPIError` with the page number and any HTTP error status. It retries connection failures, timeouts, rate limits, and selected server errors up to twice. If setlist.fm asks for a wait longer than 30 seconds, try again later. A failed fetch raises an error before returning any records.
 
+## Launch the app
+
+With `SETLIST_API_KEY` in your local `.env`, run this from the repository root in WSL.
+
+```bash
+.venv/bin/python -m streamlit run app.py
+```
+
+Enter an artist's MusicBrainz ID and select **Load setlists**. For a quick check, use `b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d` for The Beatles. The app defaults to two pages and shows the number of usable concerts, the song frequency table, and links to the source setlists.
+
 ## Tests
 
-Run the suite with `.venv/bin/python -m pytest -ra`. The model tests use local JSON fixtures. The index, analyzer, and Streamlit tests define the expected behavior and skip while their modules are empty scaffolds. The Streamlit test seeds session state with fixture concerts so it can exercise all three views offline. The live connection test skips by default.
+Run the suite with `.venv/bin/python -m pytest -ra`. The Streamlit tests exercise loading and song frequency offline, including a simulated API failure. The three-view integration test is paused until the Comparison and History views are built. The live connection test skips by default.
 
 To check the [setlist.fm artist setlists endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_artist__mbid__setlists.html), put your key in your local `.env` as `SETLIST_API_KEY` and run this from the repository root in WSL.
 

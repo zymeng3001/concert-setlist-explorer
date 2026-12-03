@@ -50,3 +50,9 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 - **Request.** Handle common setlist.fm request and response failures.
 - **Kept and changed.** Preserved first-record deduplication and added page-specific errors, response validation, and bounded retries for temporary failures. Added mock tests and documented the behavior.
 - **Why.** A failed page needs a useful error so the caller can avoid analyzing partial data. All 29 API-client tests passed in WSL. The full local run had five failures tied to the in-progress analyzer and index interfaces.
+
+## 2026-12-02 — Streamlit foundation with Codex
+
+- **Request.** Build the initial Streamlit app with a setlist loader and Song Frequency.
+- **Kept and changed.** Connected the existing model and analyzer to a form, preserved loaded concerts in session state, and added offline tests. Left placeholder tabs for comparison and history.
+- **Why.** This lets us check the full loading and ranking flow before wiring the other views. The WSL suite reported 42 passing tests and two skips. A live two-page UI check rendered rankings from 40 usable concerts.
