@@ -1,6 +1,6 @@
 # Concert Setlist Explorer Specification
 
-Status: working draft. The Streamlit loader and all three analysis views are implemented.
+The Streamlit loader and all three analysis views are implemented.
 
 ## 1. System claims
 
@@ -16,30 +16,35 @@ The Streamlit loader searches when the user submits an artist name, clearing the
 
 - **Artist lookup.** The [setlist.fm artist search endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_search_artists.html) receives the trimmed artist name and returns the first page of relevance-sorted `artist[]` records. The app displays `name` and optional `disambiguation`, then uses the selected record's `mbid` for setlist requests. An empty result or a search HTTP 404 is shown as no matches.
 
-- **Source.** [setlist.fm artist setlists endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_artist__mbid__setlists.html). Authenticated access is verified. A live response contains concert records in `setlist[]` and pagination fields `page`, `itemsPerPage`, and `total`. The client uses the first response's `total` and `itemsPerPage` to fetch subsequent pages in order, supports an optional page limit, and deduplicates records. A usable record count and the project's initial artist selection are pending.
+- **Source.** [setlist.fm artist setlists endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_artist__mbid__setlists.html). Authenticated access is verified. A live response contains concert records in `setlist[]` and pagination fields `page`, `itemsPerPage`, and `total`. The client uses the first response's `total` and `itemsPerPage` to fetch subsequent pages in order, supports an optional page limit, and deduplicates records. Counts depend on the selected artist and pages.
 - **Fetch failures.** Missing credentials, rejected requests, and malformed responses raise `SetlistAPIError` with the requested page. HTTP failures include their status code. Connection failures, timeouts, and HTTP 429, 500, 502, 503, or 504 can retry the same page up to twice. Delays default to one and two seconds and honor a valid `Retry-After` of at most 30 seconds. A longer server-requested delay or a final page failure ends the fetch with an error and no partial result.
 - **Concert identity.** Use `id` as the concert key. If the same ID appears more than once, keep its first returned record, including when the records have different `versionId` values. Retain the source `url` for attribution. See the [setlist data type](https://api.setlist.fm/docs/1.0/json_Setlist.html).
-- **Planned fields.** Read `eventDate` as `dd-MM-yyyy`, artist identity from `artist.mbid` and `artist.name`, and venue, city, country, and tour details as available. In the verified live JSON, song titles appear at `sets.set[].song[].name` within each concert record. Read all sets, including encores.
-- **Concert parsing.** Trim song titles, discard blank titles, and preserve order and repeated occurrences. The model keeps the source date string and separately records songs in encore sections. Missing set data yields an empty song list.
-- **Planned analytical cleaning.** Keep one concert record per setlist ID, parse event dates, and use trimmed, case-folded song titles as lookup keys while retaining a display title. Require a valid date and at least one usable title for inclusion in the analytical dataset. Keep concerts with missing venue, city, or tour details and display available location information.
+- **Fields.** Read `eventDate` as `dd-MM-yyyy`, artist identity from `artist.mbid` and `artist.name`, and location and tour labels from `venue.name` and `tour.name`. Read song titles from `sets.set[].song[].name`, including encores.
+- **Concert parsing.** Trim song titles, discard blank titles and entries with `tape: true`, and preserve order and repeated live occurrences. The model keeps the source date string and separately records songs in encore sections. Missing set data yields an empty song list. [setlist.fm song fields](https://api.setlist.fm/docs/1.0/json_Song.html)
+- **Analytical cleaning.** Keep one concert record per setlist ID. Normalize titles by case-folding and collapsing whitespace while retaining a display title. Require a valid date and at least one usable song title. Missing venue names or tours are shown as `Unknown` where displayed.
 - **Completeness.** Setlists can be incomplete, missing, or revised. Results describe the available records. A usable record can still omit songs. Spelling variants, medleys, and covers may need a more precise rule after inspecting a sample.
 
 ## 3. Data structure and algorithm decision
 
-Derive a set of distinct normalized song titles for each usable concert. Build an inverted index that maps each normalized title to the set of concert IDs where it appears, with a separate map from IDs to concert records. A usable concert for analysis has a nonempty source ID, a parseable date, and at least one normalized title. The linear scan baseline reads the source song lists on demand without the index.
+Build an inverted index that maps each normalized title to the set of concert IDs where it appears, with a separate dictionary mapping those IDs to records. The app builds the index once for the loaded concert sample and reuses it for ranking and Song History. The linear scan baseline reads the song lists for each query.
 
 Let `N` be the number of usable concerts, `P` the number of title entries before within-concert deduplication, `U` the number of distinct titles for the artist, `k` the number of concerts containing a queried title, and `a` and `b` the two selected concert lists' lengths. Bounds assume expected hash-table behavior and omit presentation sorting unless shown.
 
 | Operation | Proposed sets and index | Straight scan |
 | --- | --- | --- |
 | Prepare records | O(P + N) time, with O(P + N) space for sets and mappings | O(P + N) to prepare and store concert lists |
-| Look up concerts for one song | O(1 + k) to copy matching IDs through `search_indexed`. The `search` wrapper takes O(N + k) to return records in input order. | O(P + N) worst case to scan all concerts |
+| Look up concerts for one song | O(1 + k) to copy the matching IDs and fetch their records by ID. | O(P + N) worst case to scan all concerts |
 | Sort song history by date and ID | O(k log k) after lookup | O(k log k) after lookup |
-| Rank songs by appearances | O(U log U) for an existing index. `song_frequency` also takes O(P + N) to build its index. | O(P + N + U log U) to deduplicate per concert, tally, and sort |
+| Rank songs by appearances | O(U log U) with the app's existing index. The standalone `song_frequency` wrapper also takes O(P + N) to build an index. | O(P + N + U log U) to deduplicate per concert, tally, and sort |
 | Summarize loaded concerts by year | O(N + Y log Y) to count concerts and sort the Y observed years. | Same. |
 | Compare two selected concerts | O(a + b) for the score from temporary sets. Sorting the title lists adds at most O((a + b) log(a + b)). | Same if it builds temporary sets and sorts the same outputs. |
 
-The index is intended to help repeated song lookups and rankings. It incurs storage and construction costs and may give little benefit for a one-off query on a small dataset. To evaluate it, compare the indexed and scan results on the same records, then measure lookup times separately from index construction at different dataset sizes.
+The index incurs storage and construction costs and may give little benefit for a one-off query. A WSL microbenchmark used controlled fixtures with 15 common songs per concert and the queried song in every 100th concert. Both searches returned identical ID sets. Times are per operation, using the fastest of three timed batches of 20 builds or 100 lookups. Lookup timings exclude index construction, result sorting, network requests, and Streamlit rendering.
+
+| Concerts | Index construction | Indexed lookup | Linear lookup |
+| ---: | ---: | ---: | ---: |
+| 100 | 0.45 ms | 0.0005 ms | 0.24 ms |
+| 1,000 | 4.11 ms | 0.0007 ms | 2.59 ms |
 
 ### Interfaces exercised by the tests
 

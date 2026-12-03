@@ -69,3 +69,9 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 - **Request.** Add summary charts beside the ranking and let users search for a song and see its chance of appearing.
 - **Kept and changed.** Added top-song and yearly charts in a wide layout, plus partial title search and an appearance rate based on all loaded usable concerts.
 - **Why.** The charts summarize the sample, and the filter helps users find individual titles. Chrome rendered both charts with live Beatles data. The WSL suite passed 48 tests, including checks that search preserves the rates and chart data.
+
+## 2026-12-02 — Capstone review and fixes with Codex
+
+- **Request.** Review the repo against the capstone requirements and apply the fixes in order.
+- **Kept and changed.** Published the completed comparison and history views, excluded tape tracks, reused the index across searches, and aligned the dependencies and docs with the app. Added checks for tape parsing and index reuse, plus a small timing comparison.
+- **Why.** The changes keep recorded playback out of live appearance counts and let repeated searches benefit from the inverted index. The README now points readers to API registration and the local configuration template.

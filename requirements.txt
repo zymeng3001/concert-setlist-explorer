@@ -1,9 +1,9 @@
 # Required by the SI 507 capstone test suite.
 pytest
 
-# Streamlit interface and AppTest integration checks.
-streamlit
-
-# setlist.fm client and local API key loading.
+# HTTP requests and local environment configuration for setlist.fm.
 requests
 python-dotenv
+
+# Streamlit interface and AppTest integration checks.
+streamlit

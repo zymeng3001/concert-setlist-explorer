@@ -1,10 +1,10 @@
 # Concert Setlist Explorer
 
-SI 507 Fall 2026 capstone. Concert setlists are typically viewed one show at a time. This project will bring together an artist's recorded setlists so users can explore patterns across shows.
+SI 507 Fall 2026 capstone. This project brings together an artist's recorded setlists so users can explore patterns across shows.
 
 ## First release
 
-| Question | Planned result |
+| Feature | Result |
 | --- | --- |
 | Song Frequency | Count appearances across recorded concerts and sort songs from most to least frequent. |
 | Concert Comparison | Use Jaccard similarity to compare two concerts and show their shared and unique song titles. |
@@ -38,7 +38,13 @@ python3 -m venv .venv
 
 ## Fetch data
 
-Add your setlist.fm API key to the local `.env` file as `SETLIST_API_KEY`. From WSL, fetch the first two pages for The Beatles and print the number of raw records.
+[Request a setlist.fm API key](https://api.setlist.fm/docs/1.0/index.html). Create a local `.env` from the template if needed, then set `SETLIST_API_KEY` in that file.
+
+```bash
+test -f .env || cp .env.example .env
+```
+
+From WSL, fetch the first two pages for The Beatles and print the number of raw records.
 
 ```bash
 .venv/bin/python - <<'PY'
@@ -65,7 +71,7 @@ Enter an artist name such as **The Beatles** and select **Search artists**. Choo
 
 Submitting a new artist search clears the selected match and dashboard. The dashboard appears after you choose an artist and load usable setlists. Search and load messages appear in the sidebar.
 
-In **Song ranking**, enter all or part of a title in **Search songs** and press Enter. The **Appearance rate** is the percentage of loaded usable concerts that included the song. The top-song and yearly charts summarize the whole loaded sample. Hover over a bar to see its count. Source links appear below the tabs.
+In **Song ranking**, enter all or part of a title in **Search songs** and press Enter. The **Appearance rate** is the percentage of loaded usable concerts that included the song. Tracks marked as played from tape are excluded. The top-song and yearly charts summarize the whole loaded sample. Hover over a bar to see its count. Source links appear below the tabs.
 
 In **Concert Comparison**, choose two setlists to see their Jaccard similarity and the songs shared by or unique to each concert. In **Song History**, enter a song title to find matching concerts, ordered newest first, with their dates, venues, and tours when available.
 
