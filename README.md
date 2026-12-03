@@ -2,6 +2,40 @@
 
 SI 507 Fall 2026 capstone. This project brings together an artist's recorded setlists so users can explore patterns across shows.
 
+## Quick start
+
+Use a WSL terminal with Git and Python 3.10 or newer. Live setlists require a [setlist.fm API key](https://api.setlist.fm/docs/1.0/index.html). The test suite can run without one.
+
+1. Clone the repository.
+
+   ```bash
+   git clone https://github.com/zymeng3001/concert-setlist-explorer.git
+   cd concert-setlist-explorer
+   ```
+
+   You can also [download the ZIP](https://github.com/zymeng3001/concert-setlist-explorer/archive/refs/heads/main.zip) and open the extracted folder in WSL.
+
+2. Create a virtual environment and install the dependencies.
+
+   ```bash
+   python3 -m venv .venv
+   .venv/bin/python -m pip install -r requirements.txt
+   ```
+
+3. Create a local configuration file and fill in `SETLIST_API_KEY` with your own key.
+
+   ```bash
+   test -f .env || cp .env.example .env
+   ```
+
+4. Start the app.
+
+   ```bash
+   .venv/bin/python -m streamlit run app.py
+   ```
+
+   Open the **Local URL** printed in the terminal. Search for **The Beatles**, choose a match, and click **Load setlists**. The app loads up to two pages by default and shows the number of usable concerts above the three tabs.
+
 ## First release
 
 | Feature | Result |
@@ -27,24 +61,19 @@ Yearly trends and tour comparisons can follow the first release.
 
 The Streamlit app searches by artist name, loads setlists for the selected match, and provides Song Frequency, Concert Comparison, and Song History views. [SPEC.md](SPEC.md) describes the data contract and analysis. [AI_LOG.md](AI_LOG.md) records AI-assisted work.
 
-## Local setup
+## Use the app
 
-Run these commands from the repository root in WSL with Python 3.10 or newer available.
+The artist selector shows the first page of matches and includes descriptions when setlist.fm supplies them. Change the page limit to control how many pages of concerts the app fetches.
 
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-```
+Submitting a new artist search clears the selected match and dashboard. The dashboard appears after you choose an artist and load usable setlists. Search and load messages appear in the sidebar.
 
-## Fetch data
+In **Song ranking**, enter all or part of a title in **Search songs** and press Enter. The **Appearance rate** is the percentage of loaded usable concerts that included the song. Tracks marked as played from tape are excluded. The top-song and yearly charts summarize the whole loaded sample. Hover over a bar to see its count. Source links appear below the tabs.
 
-[Request a setlist.fm API key](https://api.setlist.fm/docs/1.0/index.html). Create a local `.env` from the template if needed, then set `SETLIST_API_KEY` in that file.
+In **Concert Comparison**, choose two setlists to see their Jaccard similarity and the songs shared by or unique to each concert. In **Song History**, enter a song title to find matching concerts, ordered newest first, with their dates, venues, and tours when available.
 
-```bash
-test -f .env || cp .env.example .env
-```
+## Fetch data from Python
 
-From WSL, fetch the first two pages for The Beatles and print the number of raw records.
+To check data access directly, fetch two pages for The Beatles from WSL and print the number of raw records.
 
 ```bash
 .venv/bin/python - <<'PY'
@@ -55,25 +84,7 @@ print(f"Fetched {len(records)} setlists")
 PY
 ```
 
-Use another artist's MusicBrainz ID to change the artist. Omit `max_pages` to fetch all pages reported by the first response.
-
-The client raises `SetlistAPIError` with the page number and any HTTP error status. It retries connection failures, timeouts, rate limits, and selected server errors up to twice. If setlist.fm asks for a wait longer than 30 seconds, try again later. A failed fetch raises an error before returning any records.
-
-## Launch the app
-
-With `SETLIST_API_KEY` in your local `.env`, run this from the repository root in WSL.
-
-```bash
-.venv/bin/python -m streamlit run app.py
-```
-
-Enter an artist name such as **The Beatles** and select **Search artists**. Choose the artist from the matches, set the page limit, and select **Load setlists**. The app shows the first page of matches and includes descriptions when setlist.fm supplies them. It defaults to loading two pages of setlists.
-
-Submitting a new artist search clears the selected match and dashboard. The dashboard appears after you choose an artist and load usable setlists. Search and load messages appear in the sidebar.
-
-In **Song ranking**, enter all or part of a title in **Search songs** and press Enter. The **Appearance rate** is the percentage of loaded usable concerts that included the song. Tracks marked as played from tape are excluded. The top-song and yearly charts summarize the whole loaded sample. Hover over a bar to see its count. Source links appear below the tabs.
-
-In **Concert Comparison**, choose two setlists to see their Jaccard similarity and the songs shared by or unique to each concert. In **Song History**, enter a song title to find matching concerts, ordered newest first, with their dates, venues, and tours when available.
+Use another artist's MusicBrainz ID to change the artist. Omit `max_pages` to fetch all pages reported by the first response. A failed fetch raises `SetlistAPIError`, which includes the page number and any HTTP error status.
 
 ## Tests
 

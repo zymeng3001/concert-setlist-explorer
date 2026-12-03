@@ -17,6 +17,16 @@ def submit(app, label):
     next(button for button in app.button if button.label == label).click().run()
 
 
+def test_app_shows_api_key_setup_before_search(app_path, monkeypatch):
+    import api_client
+
+    monkeypatch.setattr(api_client, "api_key", None)
+    app = AppTest.from_file(str(app_path)).run()
+
+    assert not app.exception
+    assert any("SETLIST_API_KEY" in message.value for message in app.sidebar.info)
+
+
 def test_app_loads_and_keeps_usable_concerts_across_reruns(app_path, monkeypatch):
     import api_client
 

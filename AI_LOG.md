@@ -75,3 +75,9 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 - **Request.** Review the repo against the capstone requirements and apply the fixes in order.
 - **Kept and changed.** Published the completed comparison and history views, excluded tape tracks, reused the index across searches, and aligned the dependencies and docs with the app. Added checks for tape parsing and index reuse, plus a small timing comparison.
 - **Why.** The changes keep recorded playback out of live appearance counts and let repeated searches benefit from the inverted index. A clean WSL clone passed 51 tests and rendered all three views with 40 usable Beatles concerts. The live connection test remains opt-in.
+
+## 2026-12-02 — First run onboarding with Codex
+
+- **Request.** Check whether a new user can download and run the repo smoothly.
+- **Kept and changed.** Verified public GitHub access, added a quick start for cloning or downloading the ZIP, and added an in-app message for users who need to configure an API key.
+- **Why.** A first-time user can locate the setup steps and understand that live data requires their own setlist.fm key before trying a search.

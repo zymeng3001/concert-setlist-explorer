@@ -6,7 +6,7 @@ from datetime import datetime
 import streamlit as st
 
 from analyzer import compare_concerts, rank_songs, song_history
-from api_client import SetlistAPIError, fetch_artist_setlists, search_artists
+from api_client import SetlistAPIError, api_key, fetch_artist_setlists, search_artists
 from index import SetlistIndex, normalize_song
 from models import Concert
 
@@ -323,6 +323,12 @@ def main() -> None:
     st.set_page_config(page_title="Concert Setlist Explorer", layout="wide")
     results_panel = st.empty()
     with st.sidebar:
+        if not api_key:
+            st.info(
+                "To load live setlists, add a setlist.fm API key as "
+                "`SETLIST_API_KEY` in your local `.env` file, then restart the app. "
+                "[Get an API key](https://api.setlist.fm/docs/1.0/index.html)"
+            )
         render_artist_controls()
 
     concerts = st.session_state.get("concerts")
