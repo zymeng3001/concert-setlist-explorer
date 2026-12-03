@@ -5,7 +5,7 @@ from datetime import datetime
 import streamlit as st
 
 from analyzer import song_frequency
-from api_client import SetlistAPIError, fetch_artist_setlists
+from api_client import SetlistAPIError, fetch_artist_setlists, search_artists
 from models import Concert
 
 
@@ -24,30 +24,71 @@ def load_concerts(artist_mbid: str, max_pages: int) -> list[Concert]:
     return concerts
 
 
-def main() -> None:
-    """Render loading controls and the first release's three tabs."""
-    st.title("Concert Setlist Explorer")
+def artist_label(artist: dict) -> str:
+    """Show the artist name and any description provided to distinguish matches."""
+    description = artist.get("disambiguation")
+    return f"{artist['name']} — {description}" if description else artist["name"]
 
-    with st.sidebar.form("setlist_loader"):
-        artist_mbid = st.text_input("Artist MusicBrainz ID", key="artist_mbid")
+
+def render_artist_controls() -> None:
+    """Search for an artist and load setlists for the selected match."""
+    with st.form("artist_search"):
+        artist_name = st.text_input("Artist name", key="artist_name")
+        searched = st.form_submit_button("Search artists")
+
+    if searched:
+        st.session_state.pop("selected_artist", None)
+        st.session_state["artist_matches"] = {}
+        if not artist_name.strip():
+            st.error("Enter an artist name.")
+        else:
+            try:
+                with st.spinner("Searching artists…"):
+                    matches = search_artists(artist_name.strip())
+                st.session_state["artist_matches"] = {
+                    artist["mbid"]: artist for artist in matches
+                }
+                if not matches:
+                    st.info("No artists found. Try another name.")
+            except SetlistAPIError as error:
+                st.error(str(error))
+
+    matches = st.session_state.get("artist_matches", {})
+    if not matches:
+        return
+    with st.form("setlist_loader"):
+        artist_mbid = st.selectbox(
+            "Matching artists",
+            list(matches),
+            index=None,
+            format_func=lambda mbid: artist_label(matches[mbid]),
+            key="selected_artist",
+        )
         max_pages = st.number_input("Page limit", min_value=1, value=2, step=1)
         submitted = st.form_submit_button("Load setlists")
 
     if submitted:
-        if not artist_mbid.strip():
-            st.error("Enter an artist MusicBrainz ID.")
+        if artist_mbid is None:
+            st.error("Select a matching artist.")
         else:
             try:
                 with st.spinner("Loading setlists…"):
                     st.session_state["concerts"] = load_concerts(
-                        artist_mbid.strip(), int(max_pages)
+                        artist_mbid, int(max_pages)
                     )
             except SetlistAPIError as error:
                 st.error(str(error))
 
+
+def main() -> None:
+    """Render loading controls and the first release's three tabs."""
+    st.title("Concert Setlist Explorer")
+    with st.sidebar:
+        render_artist_controls()
+
     concerts = st.session_state.get("concerts")
     if concerts is None:
-        st.info("Enter an artist MusicBrainz ID to load setlists.")
+        st.info("Search for an artist, then select a match to load their setlists.")
         return
     if not concerts:
         st.warning("The fetched pages contain no concerts with a valid date and songs.")

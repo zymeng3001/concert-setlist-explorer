@@ -227,3 +227,31 @@ def test_rejects_setlist_records_without_ids(monkeypatch):
 
     with pytest.raises(api_client.SetlistAPIError, match="page 1.*nonempty ID"):
         api_client.fetch_artist_setlists("artist-id")
+
+
+def test_search_artists_uses_name_and_relevance(request_mocks):
+    get, _ = request_mocks
+    matches = [{"mbid": "artist-id", "name": "Two Words"}]
+    get.return_value = api_response(payload={"artist": matches})
+
+    assert api_client.search_artists("  Two Words  ") == matches
+    assert get.call_args.args == ("https://api.setlist.fm/rest/1.0/search/artists",)
+    assert get.call_args.kwargs["params"] == {
+        "p": 1, "artistName": "Two Words", "sort": "relevance"
+    }
+
+
+def test_search_returns_no_matches_for_not_found(request_mocks):
+    get, sleep = request_mocks
+    get.return_value = api_response(404)
+
+    assert api_client.search_artists("Unknown Artist") == []
+    sleep.assert_not_called()
+
+
+def test_search_rejects_artist_without_id(request_mocks):
+    get, _ = request_mocks
+    get.return_value = api_response(payload={"artist": [{"name": "Two Words"}]})
+
+    with pytest.raises(api_client.SetlistAPIError, match="artist to have a name and ID"):
+        api_client.search_artists("Two Words")

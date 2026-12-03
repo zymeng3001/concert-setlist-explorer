@@ -1,4 +1,4 @@
-"""Fetch artist setlists from the setlist.fm API."""
+"""Find artists and fetch their setlists from the setlist.fm API."""
 
 import os
 from datetime import datetime, timezone
@@ -16,7 +16,7 @@ MAX_RETRIES = 2
 MAX_RETRY_DELAY = 30
 RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
 HTTP_MESSAGES = {
-    400: "Invalid request. Check the artist's MusicBrainz ID and page number.",
+    400: "Invalid request. Check the artist search terms or setlist page.",
     401: "Authentication failed. Check SETLIST_API_KEY.",
     403: "Access denied. Check SETLIST_API_KEY and its API access.",
     429: "Rate limit reached. Try again later or fetch fewer pages.",
@@ -50,17 +50,13 @@ def _retry_delay(retry_after: str | None, attempt: int) -> float:
     return seconds if seconds >= 0 else 2 ** attempt
 
 
-def _decode_page(response: requests.Response, page: int) -> dict:
+def _decode_page(response: requests.Response, page: int, not_found: str) -> object:
     try:
         response.raise_for_status()
     except requests.HTTPError as error:
         status = response.status_code
         if status == 404:
-            message = (
-                "No setlists found. Check the artist's MusicBrainz ID."
-                if page == 1
-                else "The requested setlist page was not found."
-            )
+            message = not_found
         elif status >= 500:
             message = "The setlist.fm server returned an error. Try again later."
         else:
@@ -68,16 +64,13 @@ def _decode_page(response: requests.Response, page: int) -> dict:
         raise SetlistAPIError(message, page=page, status_code=status) from error
 
     try:
-        payload = response.json()
+        return response.json()
     except requests.exceptions.JSONDecodeError as error:
         raise SetlistAPIError("Expected a valid JSON response.", page=page) from error
-    if not isinstance(payload, dict) or not isinstance(payload.get("setlist"), list):
-        raise SetlistAPIError("Expected a JSON object with a setlist list.", page=page)
-    return payload
 
 
-def fetch_setlist_page(artist_mbid: str, page: int = 1) -> dict:
-    """Fetch one page, retrying temporary failures at most twice."""
+def _fetch_json(path: str, page: int, not_found: str, **query: str) -> object:
+    """Request a JSON page, retrying temporary failures at most twice."""
     if not api_key:
         raise SetlistAPIError("Set SETLIST_API_KEY in your local .env file.", page=page)
 
@@ -85,9 +78,9 @@ def fetch_setlist_page(artist_mbid: str, page: int = 1) -> dict:
     while True:
         try:
             response = requests.get(
-                f"https://api.setlist.fm/rest/1.0/artist/{artist_mbid}/setlists",
+                f"https://api.setlist.fm/rest/1.0/{path}",
                 headers={"Accept": "application/json", "x-api-key": api_key},
-                params={"p": page},
+                params={"p": page, **query},
                 timeout=15,
             )
         except (requests.Timeout, requests.ConnectionError) as error:
@@ -104,7 +97,7 @@ def fetch_setlist_page(artist_mbid: str, page: int = 1) -> dict:
         else:
             status = response.status_code
             if status not in RETRYABLE_STATUSES or attempt == MAX_RETRIES:
-                return _decode_page(response, page)
+                return _decode_page(response, page, not_found)
             delay = _retry_delay(response.headers.get("Retry-After"), attempt)
             if delay > MAX_RETRY_DELAY:
                 raise SetlistAPIError(
@@ -115,6 +108,47 @@ def fetch_setlist_page(artist_mbid: str, page: int = 1) -> dict:
 
         sleep(delay)
         attempt += 1
+
+
+def search_artists(name: str) -> list[dict]:
+    """Return the first page of artist matches, ordered by API relevance."""
+    name = name.strip()
+    if not name:
+        return []
+
+    try:
+        payload = _fetch_json(
+            "search/artists", 1, "No matching artists found.",
+            artistName=name, sort="relevance",
+        )
+    except SetlistAPIError as error:
+        if error.status_code == 404:
+            return []
+        raise
+
+    artists = payload.get("artist") if isinstance(payload, dict) else None
+    if not isinstance(artists, list):
+        raise SetlistAPIError("Expected a JSON object with an artist list.", page=1)
+    for artist in artists:
+        if not isinstance(artist, dict) or not all(
+            isinstance(artist.get(field), str) and artist[field].strip()
+            for field in ("mbid", "name")
+        ):
+            raise SetlistAPIError("Expected each artist to have a name and ID.", page=1)
+    return artists
+
+
+def fetch_setlist_page(artist_mbid: str, page: int = 1) -> dict:
+    """Fetch one page of setlists for an artist."""
+    not_found = (
+        "No setlists found for this artist."
+        if page == 1
+        else "The requested setlist page was not found."
+    )
+    payload = _fetch_json(f"artist/{artist_mbid}/setlists", page, not_found)
+    if not isinstance(payload, dict) or not isinstance(payload.get("setlist"), list):
+        raise SetlistAPIError("Expected a JSON object with a setlist list.", page=page)
+    return payload
 
 
 def fetch_artist_setlists(
