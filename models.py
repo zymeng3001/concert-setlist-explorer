@@ -24,14 +24,16 @@ class Concert:
     def from_api(cls, data: dict) -> "Concert":
         """Create a concert from a setlist.fm API record.
 
-        Song titles are trimmed and kept in set order; songs in encore sections
-        are also collected in ``encore_songs``. Missing optional fields use
-        defaults, but the record must contain an ``id``.
+        Live song titles are trimmed and kept in set order. Songs in encore
+        sections are also collected in ``encore_songs``. Entries marked as
+        played from tape are skipped. The record must contain an ``id``.
         """
         sections = (data.get("sets") or {}).get("set") or []
         songs, encore = [], []
         for section in sections:
             for song in section.get("song") or []:
+                if song.get("tape") is True:
+                    continue
                 title = (song.get("name") or "").strip()
                 if title:
                     songs.append(title)

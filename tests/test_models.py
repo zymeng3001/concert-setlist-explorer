@@ -39,6 +39,25 @@ def test_from_api_preserves_set_order_and_encore_membership(concert_class):
     assert concert.encore_songs == ["Closer", "Signal", "Finale"]
 
 
+def test_from_api_excludes_tape_entries_from_all_sets(concert_class):
+    concert = concert_class.from_api({
+        "id": "concert-a",
+        "sets": {"set": [
+            {"song": [
+                {"name": "Recorded Intro", "tape": True},
+                {"name": "Signal"},
+            ]},
+            {"encore": 1, "song": [
+                {"name": "Signal", "tape": True},
+                {"name": "Finale", "tape": False},
+            ]},
+        ]},
+    })
+
+    assert concert.songs == ["Signal", "Finale"]
+    assert concert.encore_songs == ["Finale"]
+
+
 def test_from_api_keeps_concert_when_optional_sections_are_missing(concert_class):
     concert = concert_class.from_api({
         "id": "concert-a",
