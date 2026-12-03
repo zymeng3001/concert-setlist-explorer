@@ -5,9 +5,9 @@ from datetime import datetime
 
 import streamlit as st
 
-from analyzer import song_frequency
+from analyzer import compare_concerts, song_frequency, song_history
 from api_client import SetlistAPIError, fetch_artist_setlists, search_artists
-from index import normalize_song
+from index import SetlistIndex, normalize_song
 from models import Concert
 
 
@@ -43,7 +43,8 @@ def render_artist_controls() -> None:
         st.session_state["selected_artist"] = None
         st.session_state["artist_matches"] = {}
         st.session_state.pop("concerts", None)
-        st.session_state.pop("ranking_query", None)
+        for key in ("ranking_query", "comparison_first", "comparison_second", "song_query"):
+            st.session_state.pop(key, None)
         if not artist_name.strip():
             st.error("Enter an artist name.")
         else:
@@ -75,7 +76,8 @@ def render_artist_controls() -> None:
 
     if submitted:
         st.session_state.pop("concerts", None)
-        st.session_state.pop("ranking_query", None)
+        for key in ("ranking_query", "comparison_first", "comparison_second", "song_query"):
+            st.session_state.pop(key, None)
         if artist_mbid is None:
             st.error("Select a matching artist.")
         else:
@@ -194,6 +196,98 @@ def render_frequency(concerts: list[Concert]) -> None:
         )
 
 
+def concert_option(concert: Concert) -> str:
+    """Provide enough context to distinguish concerts in comparison controls."""
+    return f"{concert.date} · {concert.venue} · {concert.concert_id}"
+
+
+def render_song_list(songs: list[str]) -> None:
+    """Render songs as readable bullets instead of Streamlit's object viewer."""
+    if songs:
+        st.markdown("\n".join(f"- {song}" for song in songs))
+    else:
+        st.caption("None")
+
+
+def render_comparison(concerts: list[Concert]) -> None:
+    """Let the user compare two setlists and inspect shared and unique songs."""
+    if len(concerts) < 2:
+        st.info("Load at least two concerts to compare setlists.")
+        return
+
+    concerts_by_id = {concert.concert_id: concert for concert in concerts}
+    concert_ids = list(concerts_by_id)
+    first_id, second_id = st.columns(2)
+    with first_id:
+        selected_first = st.selectbox(
+            "First concert",
+            concert_ids,
+            format_func=lambda concert_id: concert_option(concerts_by_id[concert_id]),
+            key="comparison_first",
+        )
+    with second_id:
+        selected_second = st.selectbox(
+            "Second concert",
+            concert_ids,
+            index=1,
+            format_func=lambda concert_id: concert_option(concerts_by_id[concert_id]),
+            key="comparison_second",
+        )
+
+    score, shared, first_only, second_only = compare_concerts(
+        concerts_by_id[selected_first],
+        concerts_by_id[selected_second],
+    )
+    st.metric(
+        "Jaccard similarity",
+        f"{score:.0%}",
+        help="Shared distinct songs divided by all distinct songs in both setlists.",
+    )
+    shared_column, first_column, second_column = st.columns(3)
+    with shared_column:
+        st.subheader(f"Shared songs ({len(shared)})")
+        render_song_list(shared)
+    with first_column:
+        first_concert = concerts_by_id[selected_first]
+        st.subheader(f"Only in {first_concert.date} · {first_concert.venue} ({len(first_only)})")
+        render_song_list(first_only)
+    with second_column:
+        second_concert = concerts_by_id[selected_second]
+        st.subheader(f"Only in {second_concert.date} · {second_concert.venue} ({len(second_only)})")
+        render_song_list(second_only)
+
+
+def render_history(concerts: list[Concert]) -> None:
+    """Search for a song and list matching concerts newest first."""
+    query = st.text_input(
+        "Song title",
+        placeholder="Enter an exact song title",
+        key="song_query",
+    )
+    if not query.strip():
+        st.info("Enter a song title to find its concert history.")
+        return
+
+    matches = song_history(SetlistIndex(concerts), query)
+    if not matches:
+        st.info("No concerts found for that song.")
+        return
+
+    st.caption(f"{len(matches):,} matching concerts")
+    st.dataframe(
+        [
+            {
+                "Date": concert.date,
+                "Venue": concert.venue,
+                "Tour": concert.tour or "Unknown",
+            }
+            for concert in matches
+        ],
+        hide_index=True,
+        use_container_width=True,
+    )
+
+
 def render_dashboard(concerts: list[Concert]) -> None:
     """Render the dashboard for the active set of loaded concerts."""
     st.title("Concert Setlist Explorer")
@@ -204,9 +298,9 @@ def render_dashboard(concerts: list[Concert]) -> None:
     with frequency:
         render_frequency(concerts)
     with comparison:
-        st.info("Concert comparison is coming in the next build step.")
+        render_comparison(concerts)
     with history:
-        st.info("Song history is coming in the next build step.")
+        render_history(concerts)
 
     sources = [concert for concert in concerts if concert.url]
     if sources:

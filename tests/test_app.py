@@ -220,7 +220,6 @@ def test_ranking_search_preserves_appearance_rates_and_chart_data(app_path, conc
     assert app.tabs[0].dataframe[0].value.to_dict("records") == original_ranking
 
 
-@pytest.mark.skip(reason="Comparison and history views are scheduled for the next build step.")
 def test_app_displays_frequency_comparison_and_history(app_path, concerts):
 
     app = AppTest.from_file(str(app_path))
@@ -241,6 +240,10 @@ def test_app_displays_frequency_comparison_and_history(app_path, concerts):
     similarity = tabs["Concert Comparison"].metric[0].value
     assert similarity.endswith("%")
     assert float(similarity.rstrip("%")) == pytest.approx(25.0)
+    assert any(
+        "Signal" in element.value
+        for element in tabs["Concert Comparison"].markdown
+    )
 
     history = tabs["Song History"].dataframe[0].value
     assert history["Venue"].tolist() == ["West Hall", "East Hall", "Old Hall"]

@@ -1,6 +1,6 @@
 # Concert Setlist Explorer Specification
 
-Status: working draft. The Streamlit loader and Song Frequency view are implemented. The Concert Comparison and Song History views are planned.
+Status: working draft. The Streamlit loader and all three analysis views are implemented.
 
 ## 1. System claims
 
@@ -8,9 +8,9 @@ The first release will accept recorded setlists for one artist and offer three S
 
 - **Song Frequency.** Count a song once per usable concert, including when its title appears multiple times in one setlist. Sort by descending count, breaking ties by normalized title. The appearance rate is the song's count divided by the number of loaded usable concerts. The table supports partial title matches after case-folding and normalizing whitespace. Searching preserves rank order, appearance rates, and both charts. The charts show up to the first ten songs of the full ranking and count usable concerts by year within the loaded sample.
 - **Concert Comparison.** Compare two usable setlists using Jaccard similarity, the number of shared distinct titles divided by the number of distinct titles across both concerts. Return the shared titles and those unique to each concert.
-- **Song History.** Normalize the queried title and find matching concerts through the inverted index. Return each concert's date and available venue and location, newest first, with setlist ID as the tie-breaker. An unknown title returns an empty result.
+- **Song History.** Normalize the exact queried title and find matching concerts through the inverted index. Return each concert's date, venue, and tour when available, newest first, with setlist ID as the tie-breaker. An unknown title returns an empty result.
 
-The Streamlit loader searches when the user submits an artist name, clearing the selected artist, dashboard, and ranking filter. It shows the first page of matches and any descriptions supplied by setlist.fm. The user selects a match and submits the setlist form, which defaults to two pages. The setlist form clears any prior results and displays the dashboard after loading at least one concert with songs and a valid date. Failed or empty loads show a sidebar message and leave the dashboard blank. Yearly trends and tour comparisons are possible later features.
+The Streamlit loader searches when the user submits an artist name, clearing the selected artist, dashboard, and analysis inputs. It shows the first page of matches and any descriptions supplied by setlist.fm. The user selects a match and submits the setlist form, which defaults to two pages. The setlist form clears any prior results and displays the dashboard after loading at least one concert with songs and a valid date. Failed or empty loads show a sidebar message and leave the dashboard blank. Concert Comparison lets the user select two concerts and displays the Jaccard percentage with shared and unique song lists. Song History uses an exact normalized title query and displays matching dates, venues, and tours newest first. Yearly trends and tour comparisons can be expanded later.
 
 ## 2. Data contract
 
@@ -41,11 +41,11 @@ Let `N` be the number of usable concerts, `P` the number of title entries before
 
 The index is intended to help repeated song lookups and rankings. It incurs storage and construction costs and may give little benefit for a one-off query on a small dataset. To evaluate it, compare the indexed and scan results on the same records, then measure lookup times separately from index construction at different dataset sizes.
 
-### Draft interfaces exercised by the tests
+### Interfaces exercised by the tests
 
 - `SetlistIndex(concerts).search_indexed(title)` and `search_linear(title)` return sets of matching IDs. The indexed search and the scan must agree.
 - `song_frequency(concerts)` returns ranked `(title, count)` rows. `compare_concerts(first, second)` returns `(score, shared, only_first, only_second)`. `song_history(index, title)` returns the matching concerts in history order.
-- Active Streamlit tests use fixture data to check the loader and the frequency table's `Song` and `Concerts` columns. The planned three-view test also uses the widget keys `comparison_first`, `comparison_second`, and `song_query`. It expects concert selection values to be IDs, a percentage metric for comparison, and a history table with a `Venue` column.
+- Active Streamlit tests use fixture data to check the loader, frequency table, comparison percentage, and history ordering. Comparison uses the widget keys `comparison_first` and `comparison_second`; history uses `song_query`. The comparison selector values are concert IDs, and the history table includes a `Venue` column.
 
 ## 4. Falsification line
 

@@ -25,7 +25,7 @@ Yearly trends and tour comparisons can follow the first release.
 
 ## Repository status
 
-The Streamlit app searches by artist name, loads setlists for the selected match, and shows an interactive song frequency dashboard. Concert Comparison and Song History have placeholder tabs. [SPEC.md](SPEC.md) describes the data contract and analysis. [AI_LOG.md](AI_LOG.md) records AI-assisted work.
+The Streamlit app searches by artist name, loads setlists for the selected match, and provides Song Frequency, Concert Comparison, and Song History views. [SPEC.md](SPEC.md) describes the data contract and analysis. [AI_LOG.md](AI_LOG.md) records AI-assisted work.
 
 ## Local setup
 
@@ -67,9 +67,11 @@ Submitting a new artist search clears the selected match and dashboard. The dash
 
 In **Song ranking**, enter all or part of a title in **Search songs** and press Enter. The **Appearance rate** is the percentage of loaded usable concerts that included the song. The top-song and yearly charts summarize the whole loaded sample. Hover over a bar to see its count. Source links appear below the tabs.
 
+In **Concert Comparison**, choose two setlists to see their Jaccard similarity and the songs shared by or unique to each concert. In **Song History**, enter a song title to find matching concerts, ordered newest first, with their dates, venues, and tours when available.
+
 ## Tests
 
-Run the suite with `.venv/bin/python -m pytest -ra`. The Streamlit tests exercise artist search, setlist loading, and song frequency offline, including an empty search result and a simulated API failure. The three-view integration test is paused until the Comparison and History views are built. The live connection test skips by default.
+Run the suite with `.venv/bin/python -m pytest -ra`. The Streamlit tests exercise artist search, setlist loading, and all three analysis views offline, including an empty search result and a simulated API failure. The live connection test skips by default.
 
 To check the [setlist.fm artist setlists endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_artist__mbid__setlists.html), put your key in your local `.env` as `SETLIST_API_KEY` and run this from the repository root in WSL.
 
