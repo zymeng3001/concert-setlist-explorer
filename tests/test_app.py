@@ -45,8 +45,14 @@ def test_app_loads_and_keeps_usable_concerts_across_reruns(app_path, monkeypatch
     monkeypatch.setattr(api_client, "fetch_artist_setlists", fake_fetch)
 
     app = AppTest.from_file(str(app_path)).run()
+    assert app.title[0].value == "Concert Setlist Explorer"
+    assert any("Search for an artist in the sidebar" in item.value for item in app.markdown)
+    assert not app.tabs
+    search.assert_not_called()
+    fake_fetch.assert_not_called()
     app.text_input(key="artist_name").set_value("  Example Artist  ")
     submit(app, "Search artists")
+    assert not app.title
     search.assert_called_once_with("Example Artist")
     fake_fetch.assert_not_called()
     assert app.selectbox(key="selected_artist").options == [

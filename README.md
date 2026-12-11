@@ -34,7 +34,15 @@ Use a WSL terminal with Git and Python 3.10 or newer. Live setlists require a [s
    .venv/bin/python -m streamlit run app.py
    ```
 
-   Open the **Local URL** printed in the terminal. Search for **The Beatles**, choose a match, and click **Load setlists**. The app loads up to two pages by default and shows the number of usable concerts above the three tabs.
+   Open the **Local URL** printed in the terminal. The welcome screen points to the artist search in the sidebar. Search for **The Beatles**, choose a match, and click **Load setlists**. The app loads up to two pages by default and shows the number of usable concerts above the three tabs.
+
+If imports are slow with a repo under `/mnt/c`, keep the virtual environment on the WSL filesystem. Run these commands from the repository root.
+
+```bash
+python3 -m venv "$HOME/.venvs/si507-setlist-explorer"
+"$HOME/.venvs/si507-setlist-explorer/bin/python" -m pip install -r requirements.txt
+"$HOME/.venvs/si507-setlist-explorer/bin/python" -m streamlit run app.py
+```
 
 ## First release
 

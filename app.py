@@ -348,6 +348,13 @@ def main() -> None:
             st.session_state["setlist_index"] = index
         with results_panel.container():
             render_dashboard(concerts, index)
+    elif "artist_matches" not in st.session_state:
+        with results_panel.container():
+            st.title("Concert Setlist Explorer")
+            st.markdown(
+                "Search for an artist in the sidebar, choose a match, "
+                "then click **Load setlists** to explore their concerts."
+            )
 
 
 if __name__ == "__main__":

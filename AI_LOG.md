@@ -87,3 +87,9 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 - **Request.** Fix the model invariants, pin dependencies, add a standalone benchmark, remove scaffold test skips, disambiguate duplicate artist labels, consolidate analyzer logic, and handle malformed nested API data.
 - **Kept and changed.** Validated concert fields, added ID fallbacks for identical artist labels, reused the ranking and comparison algorithms, pinned direct dependencies, and added regression tests and a reproducible benchmark.
 - **Why.** Malformed data now identifies the field that failed, artist choices remain distinct, and reviewers can repeat the installation, tests, and index timings. A live load of two Beatles pages passed the nested validation.
+
+## 2026-12-11 — Welcome screen and WSL startup with Codex
+
+- **Request.** Investigate the slow local experience and the blank first screen.
+- **Kept and changed.** Added a welcome message before the first search and preserved the dashboard reset when changing artists. Measured local imports and live artist searches, and documented the WSL-native environment option.
+- **Why.** The first screen now tells users how to start. In this check, artist API calls took under a quarter second each, and moving Python dependencies off the Windows-mounted drive reduced the app import time.
