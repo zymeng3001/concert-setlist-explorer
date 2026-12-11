@@ -2,13 +2,7 @@
 
 import pytest
 
-
-@pytest.fixture
-def index_module(require_source):
-    require_source("index.py")
-    import index
-
-    return index
+from index import SetlistIndex
 
 
 @pytest.mark.parametrize(
@@ -20,9 +14,9 @@ def index_module(require_source):
     ],
 )
 def test_index_and_linear_scan_find_exactly_the_expected_concerts(
-    index_module, concerts, query, expected_ids
+    concerts, query, expected_ids
 ):
-    index = index_module.SetlistIndex(concerts)
+    index = SetlistIndex(concerts)
     indexed = index.search_indexed(query)
     scanned = index.search_linear(query)
 

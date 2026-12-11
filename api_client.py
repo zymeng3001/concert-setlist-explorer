@@ -135,6 +135,9 @@ def search_artists(name: str) -> list[dict]:
             for field in ("mbid", "name")
         ):
             raise SetlistAPIError("Expected each artist to have a name and ID.", page=1)
+        description = artist.get("disambiguation")
+        if description is not None and not isinstance(description, str):
+            raise SetlistAPIError("Expected artist.disambiguation to be a string.", page=1)
     return artists
 
 

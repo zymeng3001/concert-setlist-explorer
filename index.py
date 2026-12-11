@@ -55,12 +55,16 @@ class SetlistIndex:
     def top_songs(self, n: int = 10, allowed_ids: set[str] | None = None) -> list[tuple[str, int]]:
         if n < 0:
             raise ValueError("n cannot be negative")
+        return self.ranked_counts(allowed_ids)[:n]
+
+    def ranked_counts(self, allowed_ids: set[str] | None = None) -> list[tuple[str, int]]:
+        """Return normalized titles by descending count, then alphabetical title."""
         ranking = []
         for title, ids in self.song_index.items():
             count = len(ids if allowed_ids is None else ids & allowed_ids)
             if count:
                 ranking.append((title, count))
-        return sorted(ranking, key=lambda x: (-x[1], x[0]))[:n]
+        return sorted(ranking, key=lambda row: (-row[1], row[0]))
 
 
 SongIndex = SetlistIndex

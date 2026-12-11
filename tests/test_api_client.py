@@ -255,3 +255,13 @@ def test_search_rejects_artist_without_id(request_mocks):
 
     with pytest.raises(api_client.SetlistAPIError, match="artist to have a name and ID"):
         api_client.search_artists("Two Words")
+
+
+def test_search_rejects_nontext_artist_description(request_mocks):
+    get, _ = request_mocks
+    get.return_value = api_response(payload={
+        "artist": [{"mbid": "artist-id", "name": "Two Words", "disambiguation": {}}],
+    })
+
+    with pytest.raises(api_client.SetlistAPIError, match=r"artist\.disambiguation"):
+        api_client.search_artists("Two Words")

@@ -2,17 +2,11 @@
 
 import pytest
 
-
-@pytest.fixture
-def concert_class(require_source):
-    require_source("models.py")
-    from models import Concert
-
-    return Concert
+from models import Concert, InvalidSetlistError
 
 
-def test_from_api_preserves_set_order_and_encore_membership(concert_class):
-    concert = concert_class.from_api({
+def test_from_api_preserves_set_order_and_encore_membership():
+    concert = Concert.from_api({
         "id": "concert-a",
         "versionId": "revision-2",
         "eventDate": "05-09-2024",
@@ -39,8 +33,8 @@ def test_from_api_preserves_set_order_and_encore_membership(concert_class):
     assert concert.encore_songs == ["Closer", "Signal", "Finale"]
 
 
-def test_from_api_excludes_tape_entries_from_all_sets(concert_class):
-    concert = concert_class.from_api({
+def test_from_api_excludes_tape_entries_from_all_sets():
+    concert = Concert.from_api({
         "id": "concert-a",
         "sets": {"set": [
             {"song": [
@@ -58,8 +52,8 @@ def test_from_api_excludes_tape_entries_from_all_sets(concert_class):
     assert concert.encore_songs == ["Finale"]
 
 
-def test_from_api_keeps_concert_when_optional_sections_are_missing(concert_class):
-    concert = concert_class.from_api({
+def test_from_api_keeps_concert_when_optional_sections_are_missing():
+    concert = Concert.from_api({
         "id": "concert-a",
         "eventDate": "05-09-2024",
         "venue": None,
@@ -73,9 +67,42 @@ def test_from_api_keeps_concert_when_optional_sections_are_missing(concert_class
     assert concert.encore_songs == []
 
 
-def test_from_api_keeps_concert_id_across_revisions(concert_class):
-    old = concert_class.from_api({"id": "concert-a", "versionId": "revision-1"})
-    new = concert_class.from_api({"id": "concert-a", "versionId": "revision-2"})
+def test_from_api_keeps_concert_id_across_revisions():
+    old = Concert.from_api({"id": "concert-a", "versionId": "revision-1"})
+    new = Concert.from_api({"id": "concert-a", "versionId": "revision-2"})
 
     assert old.concert_id == new.concert_id == "concert-a"
     assert old.version_id != new.version_id
+
+
+@pytest.mark.parametrize(
+    ("concert_id", "songs"), [(" ", []), ("a", [" "]), ("a", "Signal"), ("a", None)]
+)
+def test_concert_rejects_invalid_ids_and_song_lists(concert_id, songs):
+    with pytest.raises(InvalidSetlistError):
+        Concert(concert_id, "Artist", "", "Venue", songs)
+
+
+@pytest.mark.parametrize(
+    ("fields", "path"),
+    [
+        ({"sets": []}, "sets"),
+        ({"sets": {"set": {}}}, "sets.set"),
+        ({"sets": {"set": [None]}}, "sets.set[0]"),
+        ({"sets": {"set": [{"encore": "1"}]}}, "sets.set[0].encore"),
+        ({"sets": {"set": [{"song": {}}]}}, "sets.set[0].song"),
+        ({"sets": {"set": [{"song": [None]}]}}, "sets.set[0].song[0]"),
+        ({"sets": {"set": [{"song": [{"name": []}]}]}}, "sets.set[0].song[0].name"),
+        ({"sets": {"set": [{"song": [{"tape": "false"}]}]}}, "sets.set[0].song[0].tape"),
+        ({"artist": "Artist"}, "artist"),
+        ({"artist": {"mbid": []}}, "artist.mbid"),
+        ({"venue": {"name": 12}}, "venue.name"),
+        ({"tour": {"name": []}}, "tour.name"),
+        ({"eventDate": 2024}, "eventDate"),
+    ],
+)
+def test_parser_reports_invalid_nested_field(fields, path):
+    with pytest.raises(InvalidSetlistError) as error:
+        Concert.from_api({"id": "concert-a", **fields})
+
+    assert str(error.value).startswith(f"{path} must")

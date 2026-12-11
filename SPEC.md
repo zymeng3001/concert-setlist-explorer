@@ -14,13 +14,13 @@ The Streamlit loader searches when the user submits an artist name, clearing the
 
 ## 2. Data contract
 
-- **Artist lookup.** The [setlist.fm artist search endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_search_artists.html) receives the trimmed artist name and returns the first page of relevance-sorted `artist[]` records. The app displays `name` and optional `disambiguation`, then uses the selected record's `mbid` for setlist requests. An empty result or a search HTTP 404 is shown as no matches.
+- **Artist lookup.** The [setlist.fm artist search endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_search_artists.html) receives the trimmed artist name and returns the first page of relevance-sorted `artist[]` records. The app displays `name` and optional `disambiguation`. Identical labels include each artist's `mbid`, which also identifies the selected artist for setlist requests. An empty result or a search HTTP 404 is shown as no matches.
 
 - **Source.** [setlist.fm artist setlists endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_artist__mbid__setlists.html). Authenticated access is verified. A live response contains concert records in `setlist[]` and pagination fields `page`, `itemsPerPage`, and `total`. The client uses the first response's `total` and `itemsPerPage` to fetch subsequent pages in order, supports an optional page limit, and deduplicates records. Counts depend on the selected artist and pages.
 - **Fetch failures.** Missing credentials, rejected requests, and malformed responses raise `SetlistAPIError` with the requested page. HTTP failures include their status code. Connection failures, timeouts, and HTTP 429, 500, 502, 503, or 504 can retry the same page up to twice. Delays default to one and two seconds and honor a valid `Retry-After` of at most 30 seconds. A longer server-requested delay or a final page failure ends the fetch with an error and no partial result.
 - **Concert identity.** Use `id` as the concert key. If the same ID appears more than once, keep its first returned record, including when the records have different `versionId` values. Retain the source `url` for attribution. See the [setlist data type](https://api.setlist.fm/docs/1.0/json_Setlist.html).
 - **Fields.** Read `eventDate` as `dd-MM-yyyy`, artist identity from `artist.mbid` and `artist.name`, and location and tour labels from `venue.name` and `tour.name`. Read song titles from `sets.set[].song[].name`, including encores.
-- **Concert parsing.** Trim song titles, discard blank titles and entries with `tape: true`, and preserve order and repeated live occurrences. The model keeps the source date string and separately records songs in encore sections. Missing set data yields an empty song list. [setlist.fm song fields](https://api.setlist.fm/docs/1.0/json_Song.html)
+- **Concert parsing.** A `Concert` requires a nonblank string ID. At construction, each supplied song title must be a nonblank string, and song lists may be empty. Trim API song titles, discard blank titles and entries with `tape: true`, and preserve order and repeated live occurrences. The model keeps the source date string and separately records songs in encore sections. Missing or null set data yields an empty song list. A field of the wrong JSON type produces `InvalidSetlistError` with its path. The app shows the setlist ID and the error before displaying any results for that load. [setlist.fm song fields](https://api.setlist.fm/docs/1.0/json_Song.html)
 - **Analytical cleaning.** Keep one concert record per setlist ID. Normalize titles by case-folding and collapsing whitespace while retaining a display title. Require a valid date and at least one usable song title. Missing venue names or tours are shown as `Unknown` where displayed.
 - **Completeness.** Setlists can be incomplete, missing, or revised. Results describe the available records. A usable record can still omit songs. Spelling variants, medleys, and covers may need a more precise rule after inspecting a sample.
 
@@ -39,12 +39,12 @@ Let `N` be the number of usable concerts, `P` the number of title entries before
 | Summarize loaded concerts by year | O(N + Y log Y) to count concerts and sort the Y observed years. | Same. |
 | Compare two selected concerts | O(a + b) for the score from temporary sets. Sorting the title lists adds at most O((a + b) log(a + b)). | Same if it builds temporary sets and sorts the same outputs. |
 
-The index incurs storage and construction costs and may give little benefit for a one-off query. A WSL microbenchmark used controlled fixtures with 15 common songs per concert and the queried song in every 100th concert. Both searches returned identical ID sets. Times are per operation, using the fastest of three timed batches of 20 builds or 100 lookups. Lookup timings exclude index construction, result sorting, network requests, and Streamlit rendering.
+The index incurs storage and construction costs and may give little benefit for a one-off query. Run `.venv/bin/python benchmark_index.py --sizes 100 1000` to repeat the WSL microbenchmark. It uses controlled fixtures with 15 common songs per concert and the queried song in every 100th concert. Both searches must return the expected ID set before timing starts. Times are per operation, using the fastest of three timed batches of 20 builds or 100 lookups. Lookup timings exclude index construction, result sorting, network requests, and Streamlit rendering.
 
 | Concerts | Index construction | Indexed lookup | Linear lookup |
 | ---: | ---: | ---: | ---: |
-| 100 | 0.45 ms | 0.0005 ms | 0.24 ms |
-| 1,000 | 4.11 ms | 0.0007 ms | 2.59 ms |
+| 100 | 0.3926 ms | 0.0003 ms | 0.2415 ms |
+| 1,000 | 4.1908 ms | 0.0004 ms | 2.5248 ms |
 
 ### Interfaces exercised by the tests
 

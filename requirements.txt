@@ -1,9 +1,10 @@
 # Required by the SI 507 capstone test suite.
-pytest
+pytest==9.2.0
 
 # HTTP requests and local environment configuration for setlist.fm.
-requests
-python-dotenv
+requests==2.34.2
+python-dotenv==1.2.4
 
 # Streamlit interface and AppTest integration checks.
-streamlit
+streamlit==1.65.0
+pyarrow==25.0.1

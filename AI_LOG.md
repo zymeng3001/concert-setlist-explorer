@@ -81,3 +81,9 @@ Record one entry per AI-assisted session with the date, the request, what was ke
 - **Request.** Check whether a new user can download and run the repo smoothly.
 - **Kept and changed.** Verified public GitHub access, added a quick start for cloning or downloading the ZIP, and added an in-app message for users who need to configure an API key.
 - **Why.** A first-time user can locate the setup steps and understand that live data requires their own setlist.fm key before trying a search.
+
+## 2026-12-10 — Capstone hardening with Codex
+
+- **Request.** Fix the model invariants, pin dependencies, add a standalone benchmark, remove scaffold test skips, disambiguate duplicate artist labels, consolidate analyzer logic, and handle malformed nested API data.
+- **Kept and changed.** Validated concert fields, added ID fallbacks for identical artist labels, reused the ranking and comparison algorithms, pinned direct dependencies, and added regression tests and a reproducible benchmark.
+- **Why.** Malformed data now identifies the field that failed, artist choices remain distinct, and reviewers can repeat the installation, tests, and index timings. A live load of two Beatles pages passed the nested validation.

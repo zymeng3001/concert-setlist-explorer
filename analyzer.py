@@ -25,11 +25,10 @@ def song_frequency(concerts: list[Concert]) -> list[tuple[str, int]]:
 
 def rank_songs(index: SetlistIndex) -> list[tuple[str, int]]:
     """Rank songs using an existing index."""
-    ranked = [
-        (index.display_titles[title], len(concert_ids))
-        for title, concert_ids in index.song_index.items()
+    return [
+        (index.display_titles[title], count)
+        for title, count in index.ranked_counts()
     ]
-    return sorted(ranked, key=lambda row: (-row[1], normalize_song(row[0])))
 
 
 def compare_concerts(
@@ -104,23 +103,24 @@ class SetlistAnalyzer:
     def song_history(self, song: str, year: int | None = None,
                      tour: str | None = None) -> list[Concert]:
         """Return matching concerts in date order, with optional year or tour filters."""
-        ids = self.index.search_indexed(song)
-        return [c for c in self.filter_concerts(year, tour) if c.concert_id in ids]
+        return [
+            concert for concert in song_history(self.index, song)
+            if (year is None or concert.year == year)
+            and (tour is None or concert.tour == tour)
+        ]
 
     def jaccard_similarity(self, first_id: str, second_id: str) -> dict:
+        """Compare two indexed concerts and return normalized title groups."""
         a = self.index.concerts[first_id]
         b = self.index.concerts[second_id]
         if not a.has_setlist or not b.has_setlist:
             raise ValueError("Both concerts must have at least one recorded song")
-        x = {normalize_song(s) for s in a.songs if normalize_song(s)}
-        y = {normalize_song(s) for s in b.songs if normalize_song(s)}
-        shared = x & y
-        union = x | y
+        similarity, shared, first_only, second_only = compare_concerts(a, b)
         return {
-            "similarity": len(shared) / len(union),
-            "shared": sorted(shared),
-            "first_only": sorted(x - y),
-            "second_only": sorted(y - x),
+            "similarity": similarity,
+            "shared": [normalize_song(title) for title in shared],
+            "first_only": [normalize_song(title) for title in first_only],
+            "second_only": [normalize_song(title) for title in second_only],
             "first": a,
             "second": b,
         }

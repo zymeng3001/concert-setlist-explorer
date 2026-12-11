@@ -15,7 +15,7 @@ Use a WSL terminal with Git and Python 3.10 or newer. Live setlists require a [s
 
    You can also [download the ZIP](https://github.com/zymeng3001/concert-setlist-explorer/archive/refs/heads/main.zip) and open the extracted folder in WSL.
 
-2. Create a virtual environment and install the dependencies.
+2. Create a virtual environment and install the pinned project and test dependencies.
 
    ```bash
    python3 -m venv .venv
@@ -63,7 +63,7 @@ The Streamlit app searches by artist name, loads setlists for the selected match
 
 ## Use the app
 
-The artist selector shows the first page of matches and includes descriptions when setlist.fm supplies them. Change the page limit to control how many pages of concerts the app fetches.
+The artist selector shows the first page of matches and includes descriptions when setlist.fm supplies them. When two matches have the same display label, it also shows their distinct MusicBrainz IDs. Change the page limit to control how many pages of concerts the app fetches.
 
 Submitting a new artist search clears the selected match and dashboard. The dashboard appears after you choose an artist and load usable setlists. Search and load messages appear in the sidebar.
 
@@ -84,7 +84,17 @@ print(f"Fetched {len(records)} setlists")
 PY
 ```
 
-Use another artist's MusicBrainz ID to change the artist. Omit `max_pages` to fetch all pages reported by the first response. A failed fetch raises `SetlistAPIError`, which includes the page number and any HTTP error status.
+Use another artist's MusicBrainz ID to change the artist. Omit `max_pages` to fetch all pages reported by the first response. A failed fetch raises `SetlistAPIError`, which includes the page number and any HTTP error status. The app reports malformed concert data with the setlist ID and field path before displaying any results for that load.
+
+## Benchmark
+
+Run the index benchmark from the repository root. It uses local fixtures and needs no API key.
+
+```bash
+.venv/bin/python benchmark_index.py --sizes 100 1000
+```
+
+It checks the matching IDs, then times building the index, searching the existing index, and scanning the same records.
 
 ## Tests
 

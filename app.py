@@ -8,14 +8,17 @@ import streamlit as st
 from analyzer import compare_concerts, rank_songs, song_history
 from api_client import SetlistAPIError, api_key, fetch_artist_setlists, search_artists
 from index import SetlistIndex, normalize_song
-from models import Concert
+from models import Concert, InvalidSetlistError
 
 
 def load_concerts(artist_mbid: str, max_pages: int) -> list[Concert]:
     """Fetch concerts and keep those with a usable date and recorded songs."""
     concerts = []
     for record in fetch_artist_setlists(artist_mbid, max_pages=max_pages):
-        concert = Concert.from_api(record)
+        try:
+            concert = Concert.from_api(record)
+        except InvalidSetlistError as error:
+            raise InvalidSetlistError(f"Setlist {record['id']}: {error}") from error
         if not concert.songs:
             continue
         try:
@@ -28,7 +31,7 @@ def load_concerts(artist_mbid: str, max_pages: int) -> list[Concert]:
 
 def artist_label(artist: dict) -> str:
     """Show the artist name and any description provided to distinguish matches."""
-    description = artist.get("disambiguation")
+    description = (artist.get("disambiguation") or "").strip()
     return f"{artist['name']} — {description}" if description else artist["name"]
 
 
@@ -69,13 +72,19 @@ def render_artist_controls() -> None:
     matches = st.session_state.get("artist_matches", {})
     if not matches:
         return
+    labels = {mbid: artist_label(artist) for mbid, artist in matches.items()}
+    label_counts = Counter(labels.values())
+    labels = {
+        mbid: f"{label} [{mbid}]" if label_counts[label] > 1 else label
+        for mbid, label in labels.items()
+    }
     with match_panel.container(), st.form("setlist_loader"):
         artist_mbid = st.selectbox(
             "Matching artists",
             list(matches),
             index=None,
             placeholder="Choose an artist",
-            format_func=lambda mbid: artist_label(matches[mbid]),
+            format_func=labels.__getitem__,
             key="selected_artist",
         )
         max_pages = st.number_input("Page limit", min_value=1, value=2, step=1)
@@ -89,7 +98,7 @@ def render_artist_controls() -> None:
             try:
                 with st.spinner("Loading setlists…"):
                     concerts = load_concerts(artist_mbid, int(max_pages))
-            except SetlistAPIError as error:
+            except (SetlistAPIError, InvalidSetlistError) as error:
                 st.error(str(error))
             else:
                 if concerts:

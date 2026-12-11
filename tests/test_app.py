@@ -1,6 +1,7 @@
 """Exercise the Streamlit loader and analysis views with local fixtures."""
 
 import json
+from pathlib import Path
 from unittest.mock import Mock
 
 import pyarrow as pa
@@ -9,8 +10,8 @@ from streamlit.testing.v1 import AppTest
 
 
 @pytest.fixture
-def app_path(require_source):
-    return require_source("app.py")
+def app_path():
+    return Path(__file__).resolve().parents[1] / "app.py"
 
 
 def submit(app, label):
@@ -67,6 +68,61 @@ def test_app_loads_and_keeps_usable_concerts_across_reruns(app_path, monkeypatch
     assert not app.exception
     search.assert_called_once()
     fake_fetch.assert_called_once()
+
+
+def test_app_distinguishes_identical_artist_labels_and_loads_selected_id(app_path, monkeypatch):
+    import api_client
+
+    monkeypatch.setattr(
+        api_client, "search_artists",
+        Mock(return_value=[
+            {"mbid": "first-id", "name": "Same Artist"},
+            {"mbid": "second-id", "name": "Same Artist"},
+        ]),
+    )
+    fetch = Mock(return_value=[])
+    monkeypatch.setattr(api_client, "fetch_artist_setlists", fetch)
+
+    app = AppTest.from_file(str(app_path)).run()
+    app.text_input(key="artist_name").set_value("Same Artist")
+    submit(app, "Search artists")
+    selector = app.selectbox(key="selected_artist")
+    assert selector.options == ["Same Artist [first-id]", "Same Artist [second-id]"]
+    selector.select("second-id")
+    submit(app, "Load setlists")
+
+    assert not app.exception
+    fetch.assert_called_once_with("second-id", max_pages=2)
+
+
+def test_app_reports_nested_setlist_error_without_showing_partial_results(app_path, monkeypatch):
+    import api_client
+
+    monkeypatch.setattr(
+        api_client, "search_artists",
+        Mock(return_value=[{"mbid": "artist-id", "name": "Example Artist"}]),
+    )
+    monkeypatch.setattr(
+        api_client, "fetch_artist_setlists",
+        Mock(return_value=[
+            {
+                "id": "good", "eventDate": "05-09-2024",
+                "sets": {"set": [{"song": [{"name": "Signal"}]}]},
+            },
+            {"id": "bad", "sets": {"set": [{"song": "invalid"}]}},
+        ]),
+    )
+
+    app = AppTest.from_file(str(app_path)).run()
+    app.text_input(key="artist_name").set_value("Example Artist")
+    submit(app, "Search artists")
+    app.selectbox(key="selected_artist").select("artist-id")
+    submit(app, "Load setlists")
+
+    assert not app.exception
+    assert app.error[0].value == "Setlist bad: sets.set[0].song must be a JSON array."
+    assert "concerts" not in app.session_state
+    assert not app.tabs
 
 
 def test_app_shows_fetch_error_and_keeps_dashboard_empty(app_path, concerts, monkeypatch):
